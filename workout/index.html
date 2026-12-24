@@ -1,0 +1,1372 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>운동 기록</title>
+<meta name="description" content="종목을 고르고 세트마다 한 줄에서 무게와 횟수를 입력하는 운동 기록">
+<meta name="theme-color" content="#111318">
+<meta name="color-scheme" content="dark light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="운동 기록">
+<meta name="application-name" content="운동 기록">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111318'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle'%3E%F0%9F%8F%8B%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --bg:#f5f6f8; --card:#ffffff; --subtle:#f0f2f5; --fill:#eceef2; --border:#d9dce3; --subtle-border:#e6e8ed; --strong:#b9bec9;
+  --text:#16181d; --text2:#5b6170; --text3:#8a90a0; --accent:#3b6cff; --accent-bg:#e6edff; --primary:#1f5cff; --on-primary:#ffffff;
+  --warn-bg:#fff4d6; --warn-border:#e6b94a; --success:#1a9a55; --danger:#d94444; --warning:#c9821a; --bar-rest:#c9ced9; --elev:#ffffff;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#111318; --card:#181b22; --subtle:#1b1f27; --fill:#232833; --border:#343a48; --subtle-border:#2a2f3b; --strong:#4a5162;
+    --text:#eceef3; --text2:#a2a8b8; --text3:#757c8c; --accent:#6b93ff; --accent-bg:#1e2a4a; --primary:#4f7dff; --on-primary:#ffffff;
+    --warn-bg:#3a3016; --warn-border:#8a7028; --success:#3cc77a; --danger:#f06a6a; --warning:#e0a030; --bar-rest:#3a4152; --elev:#2b3140;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text)}
+body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+.wrap{max-width:640px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) 12px calc(32px + env(safe-area-inset-bottom))}
+.wrap.picking{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
+h1{font-size:20px;margin:4px 2px 6px;font-weight:800;letter-spacing:-.3px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--subtle-border);margin-bottom:12px}
+.tabs button{flex:1 1 0;min-width:0;min-height:44px;border:none;border-bottom:2px solid transparent;background:transparent;color:var(--text3);font-size:15px;font-weight:500;font-family:inherit;cursor:pointer;padding:0 2px;white-space:nowrap}
+.tabs button.on{border-bottom-color:var(--text);color:var(--text);font-weight:700}
+.subtabs{display:flex;gap:6px;margin-bottom:12px}
+.subtabs button{min-height:36px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;color:var(--text2);border:1px solid var(--subtle-border);background:transparent}
+.subtabs button.on{color:var(--text);border-color:var(--accent);background:var(--accent-bg)}
+.sec{background:var(--card);border:1px solid var(--subtle-border);border-radius:16px;padding:14px;margin:0 0 12px}
+.sec > h2{font-size:16px;margin:0 0 10px;font-weight:700}
+.stack{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.g6{gap:6px}
+.lbl{font-size:12px;color:var(--text2);margin-bottom:6px}
+.muted{font-size:13px;color:var(--text2)}
+.small{font-size:12px;color:var(--text3)}
+button{font-family:inherit;touch-action:manipulation}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;color:var(--text);border:1px solid var(--border);background:var(--fill)}
+.btn.big{min-height:52px;font-size:17px;width:100%}
+.btn.primary{background:var(--primary);color:var(--on-primary);border-color:transparent}
+.btn.on{background:var(--accent-bg);border-color:var(--accent)}
+.btn.quiet{background:transparent;color:var(--text2);border-color:transparent}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.sm{min-height:40px;padding:0 10px}
+.seg{display:flex;gap:4px;background:var(--fill);border-radius:12px;padding:4px;margin-bottom:12px;overflow-x:auto}
+.seg button{flex:1 1 0;min-height:40px;border:none;border-radius:9px;background:transparent;color:var(--text2);font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;padding:0 8px}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.seg.inline{margin:0;display:inline-flex}
+.chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:48px;padding:8px 14px;text-align:left;border-radius:12px;cursor:pointer;color:var(--text);border:1px solid var(--border);background:var(--fill)}
+.chip .t{font-size:15px;font-weight:600}
+.chip .s{font-size:12px;color:var(--text2)}
+.daybtn{flex:1 1 40px;min-height:46px;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;color:var(--text);border:1px solid var(--border);background:var(--fill);padding:4px 2px}
+.daybtn.on{border-color:var(--accent);background:var(--accent-bg)}
+input,textarea,select{font-family:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:12px}
+input.inp{height:48px;font-size:17px;padding:0 12px}
+textarea{padding:10px;font-size:15px}
+select.sel{height:48px;font-size:16px;padding:0 10px;max-width:100%}
+/* 기록 탭 */
+.rec{display:flex;flex-direction:column;gap:12px}
+.editbanner{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 6px 6px 12px;border-radius:12px;background:var(--accent-bg);border:1px solid var(--accent);font-size:15px;font-weight:700}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.datebtn{min-height:44px;padding:0 4px;border:none;background:transparent;color:var(--text);font-size:18px;font-weight:700;cursor:pointer}
+.datebtn .ar{font-size:12px;color:var(--text3)}
+.dots{width:40px;height:44px;border:none;background:transparent;color:var(--text3);font-size:20px;cursor:pointer}
+.savebtn{min-height:44px;padding:0 20px;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;color:var(--on-primary);background:var(--primary);border:1px solid transparent}
+.savebtn:disabled{color:var(--text3);background:var(--fill);border-color:var(--subtle-border);cursor:default}
+.lc{border-bottom:1px solid var(--subtle-border);padding-bottom:10px;display:flex;flex-direction:column;gap:4px}
+.lc .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lc .nm{font-size:17px;font-weight:700;color:var(--accent)}
+.lc .tg{font-size:12px;color:var(--text3);margin-left:8px}
+.lc .del{min-height:36px;border:none;background:transparent;color:var(--text3);font-size:13px;cursor:pointer;padding:0 4px}
+.grid{display:grid;grid-template-columns:24px minmax(50px,1fr) minmax(60px,1.25fr) minmax(52px,1.1fr) 46px 30px;gap:4px;align-items:center;padding:3px 2px;border-radius:8px}
+.grid.h > div{text-align:center;font-size:12px;color:var(--text3);padding:0}
+.grid.done{background:var(--accent-bg)}
+.grid .no{text-align:center;font-size:14px;font-weight:600;color:var(--text2)}
+.grid .pv{text-align:center;font-size:13px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grid input{width:100%;min-width:0;height:44px;text-align:center;font-size:19px;font-weight:700;border-radius:8px;padding:0}
+.grid.done input{background:transparent;border-color:transparent}
+.grid .ck{height:44px;border-radius:8px;font-size:20px;font-weight:700;cursor:pointer;padding:0;color:var(--text2);background:var(--fill);border:1px solid var(--border)}
+.grid .ck.on{color:var(--on-primary);background:var(--primary);border-color:transparent}
+.grid .x{height:44px;border:none;background:transparent;color:var(--text3);font-size:18px;cursor:pointer;padding:0}
+.addset{height:40px;margin-top:2px;border-radius:8px;border:none;background:var(--fill);color:var(--text2);font-size:14px;font-weight:600;cursor:pointer}
+.addex{min-height:50px;border-radius:12px;border:1px dashed var(--strong);background:transparent;color:var(--text);font-size:16px;font-weight:600;cursor:pointer}
+.memobtn{align-self:flex-start;min-height:36px;padding:0 4px;border:none;background:transparent;color:var(--text3);font-size:14px;cursor:pointer}
+.today{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.today .ttl{font-size:13px;color:var(--text3)}
+.titem{display:flex;flex-direction:column;gap:6px;padding:6px 4px 6px 10px;border-radius:8px;border:1px solid var(--subtle-border)}
+.titem .main{flex:1;min-width:0;min-height:44px;text-align:left;border:none;background:transparent;color:var(--text2);font-size:14px;cursor:pointer;padding:0}
+/* 종목 선택창 */
+.pick{display:flex;flex-direction:column;gap:10px}
+.prow{display:flex;align-items:stretch;gap:2px}
+.prow .sel1{flex:1;min-width:0}
+.pbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:50px;padding:0 12px;text-align:left;border-radius:8px;cursor:pointer;color:var(--text);border:1px solid var(--subtle-border);background:transparent}
+.pbtn.on{border-color:var(--accent);background:var(--accent-bg)}
+.pbtn .n{min-width:0;font-size:16px;font-weight:600}
+.pbtn .n .s{font-size:12px;font-weight:400;color:var(--text3);margin-left:8px}
+.pbtn .c{flex:none;font-size:12px;color:var(--text3)}
+.prow .ic{min-width:44px;border:none;background:transparent;color:var(--text3);font-size:17px;cursor:pointer}
+.pedit{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px;border:1px solid var(--border);border-radius:8px}
+.floatbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-top:1px solid var(--subtle-border);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center}
+.floatbar .in{display:flex;flex-direction:column;gap:8px;width:min(92vw,640px)}
+.floatbar input{width:100%;height:48px;font-size:16px;padding:0 12px}
+/* 추이 */
+.ptoggle{display:flex;width:260px;max-width:100%;padding:3px;gap:3px;border-radius:999px;border:1px solid var(--border);background:var(--fill)}
+.ptoggle button{flex:1 1 0;min-width:0;min-height:40px;padding:0;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--text2);font-size:15px;font-weight:500;cursor:pointer;white-space:nowrap}
+.ptoggle button.on{border-color:var(--border);background:var(--elev);color:var(--text);font-weight:700}
+.tcard{border:1px solid var(--border);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--card)}
+.big{font-size:32px;font-weight:700;line-height:1.1}
+.big span{font-size:16px;font-weight:500;margin-left:3px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:170px}
+.bar{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;border:none;background:transparent;padding:0;cursor:pointer}
+.bar .v{font-size:10px;color:var(--text3);font-weight:500;white-space:nowrap}
+.bar .b{width:100%;max-width:34px;border-radius:4px;background:var(--bar-rest);border:2px solid transparent}
+.bar.cur .b{background:var(--accent);border-color:var(--text)}
+.bar.sel .b{border-color:var(--text2)}
+.bar.cur.sel .b{border-color:var(--text)}
+.bar .l{font-size:11px;color:var(--text3);white-space:nowrap}
+.bar.cur .l,.bar.sel .l,.bar.sel .v,.bar.cur .v{color:var(--text)}
+.exrow{border-bottom:1px solid var(--subtle-border)}
+.exrow > button{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:6px 2px;border:none;background:transparent;cursor:pointer;text-align:left;color:var(--text)}
+.exrow .n{flex:1 1 0;min-width:0;font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.exrow .val{flex:none;min-width:58px;text-align:right;font-size:16px;font-weight:700}
+.exrow .bdg{flex:none;min-width:70px;text-align:right;font-size:13px;font-weight:700}
+.spark{display:block;flex:none}
+.md{display:flex;flex-direction:column;gap:8px}
+.md textarea,.mono{width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.5}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100% - 32px);background:#222733;color:#fff;border:1px solid #3a4152;padding:10px 16px;border-radius:12px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.3);z-index:50;text-align:center}
+.callout{border-radius:12px;padding:12px 14px;font-size:14px;border:1px solid var(--subtle-border);background:var(--subtle);margin-bottom:12px}
+.callout.warn{background:var(--warn-bg);border-color:var(--warn-border)}
+details.hist{background:var(--card);border:1px solid var(--subtle-border);border-radius:16px;padding:12px 14px;margin:0 0 10px}
+details.hist summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:32px}
+details.hist summary::-webkit-details-marker{display:none}
+details.hist summary .h{font-size:15px;font-weight:700}
+details.hist summary .c{font-size:12px;color:var(--text2);white-space:nowrap}
+.lrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--subtle-border);align-items:flex-start}
+.lrow:last-child{border-bottom:none}
+.lrow .t{font-weight:600}
+.lrow .d{font-size:13px;color:var(--text2)}
+.lrow .m{font-size:12px;color:var(--text2);white-space:nowrap}
+.props{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
+.props .k{color:var(--text2)}
+.props .v{font-weight:600;text-align:right}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 4px;border-bottom:1px solid var(--subtle-border);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--text2);font-weight:600}
+.chart{width:100%;height:auto;display:block}
+.pitem{display:flex;flex-wrap:wrap;align-items:center;gap:6px;border:1px solid var(--border);border-radius:12px;padding:8px;background:var(--subtle)}
+.pitem .n{flex:1 1 140px;min-width:0;font-size:16px;font-weight:600}
+.ib{width:46px;height:46px;flex:none;border-radius:10px;border:1px solid var(--border);background:var(--fill);color:var(--text);font-size:18px;cursor:pointer;padding:0}
+.ib:disabled{opacity:.35}
+.confirm{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 10px;border-radius:8px;border:1px solid var(--border)}
+.step{flex:1 1 150px;min-width:0}
+.step .c{font-size:12px;color:var(--text2);margin-bottom:4px}
+.step .b{display:flex;gap:4px;align-items:center}
+.step button{width:46px;height:52px;flex:none;border-radius:12px;border:1px solid var(--border);background:var(--fill);color:var(--text);font-size:24px;cursor:pointer;padding:0}
+.step input{flex:1;min-width:0;width:100%;height:52px;text-align:center;font-size:22px;font-weight:700;padding:0}
+.synctoggle{display:flex;align-items:center;gap:10px;min-height:48px;font-size:15px;cursor:pointer}
+.synctoggle input{width:22px;height:22px;accent-color:var(--primary)}
+.syncstatus{font-size:13px;color:var(--text2);padding:8px 10px;border-radius:10px;background:var(--subtle)}
+.syncstatus.ok{color:var(--success)} .syncstatus.err{color:var(--danger)} .syncstatus.wait{color:var(--warning)}
+.footer{font-size:12px;color:var(--text3);text-align:center;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <h1>🏋️ 운동 기록</h1>
+  <div id="app"></div>
+  <div class="footer">기록은 이 기기의 이 브라우저에만 저장됩니다.</div>
+</div>
+<div id="float"></div>
+<div id="toast" class="toast" hidden></div>
+<script>
+(function () {
+"use strict";
+
+/* ---------- 기본 루틴 (누구나 계획 탭에서 수정 가능) ---------- */
+var P = function (n, t, reps, f) { return { n: n, t: t, reps: reps, f: f }; };
+var DAYS = [
+  { k: "월", label: "밀기", items: [
+    P("벤치프레스", "4×5-7", 6), P("인클라인 덤벨프레스", "3×8-10", 8), P("시티드 덤벨 숄더프레스", "3×8-10", 8),
+    P("케이블 플라이", "3×12-15", 12), P("사이드 레터럴", "3×15-20", 15), P("로프 푸쉬다운", "3×10-15", 12)] },
+  { k: "화", label: "당기기", items: [
+    P("바벨로우", "4×6-8", 6), P("랫풀다운", "3×8-10", 8), P("체스트서포티드 머신로우", "3×10-12", 10),
+    P("페이스풀", "3×15-20", 15), P("EZ바 컬", "3×8-12", 8), P("해머컬", "2×10-12", 10)] },
+  { k: "수", label: "하체", items: [
+    P("백스쿼트", "4×5-7", 6), P("루마니안 데드리프트", "3×8-10", 8), P("레그프레스", "3×10-12", 10),
+    P("레그컬", "3×10-15", 10), P("카프레이즈", "3×12-15", 12), P("케이블 크런치", "3×12-15", 12)] },
+  { k: "목", label: "상체", items: [
+    P("인클라인 바벨프레스", "3×8-10", 8), P("시티드 케이블로우", "3×10-12", 10), P("딥스", "3×8-12", 8, "bw"),
+    P("원암 덤벨로우", "3×10-12", 10), P("사이드 레터럴", "3×15-20", 15), P("리어델트 플라이", "3×15-20", 15),
+    P("인클라인 덤벨컬", "3×10-15", 10), P("오버헤드 트라이셉 익스텐션", "3×10-15", 10)] },
+  { k: "금", label: "하체", items: [
+    P("컨벤셔널 데드리프트", "3×3-5", 4), P("핵스쿼트", "3×8-10", 8), P("불가리안 스플릿 스쿼트", "2×8-10", 8),
+    P("레그 익스텐션", "3×12-15", 12), P("시티드 레그컬", "3×12-15", 12), P("카프레이즈", "3×12-15", 12)] },
+  { k: "토", label: "홈 턱걸이", items: [
+    P("데드행", "2×30초", 30, "sec"), P("스캐풀라 풀업", "2×10", 10, "bw"), P("풀업", "5×RIR2", 8, "bw"),
+    P("친업", "3×RIR2", 8, "bw"), P("네거티브 풀업", "3×5", 5, "bw"), P("푸쉬업", "3×RIR2", 15, "bw"),
+    P("행잉 레그레이즈", "3×10-15", 12, "bw")] },
+  { k: "일", label: "휴식", items: [] }
+];
+var DOW = ["일", "월", "화", "수", "목", "금", "토"];
+var WEEK = ["월", "화", "수", "목", "금", "토", "일"];
+var TAGS = ["가슴", "등", "어깨", "하체", "팔", "복근", "전신", "턱걸이"];
+var DEFAULT_TAGS = { "월": ["가슴", "어깨", "팔"], "화": ["등", "팔"], "수": ["하체", "복근"], "목": ["가슴", "등", "어깨", "팔"], "금": ["하체"], "토": ["턱걸이", "등", "복근"], "일": [] };
+var NAV = [["기록", "기록"], ["추이", "추이"], ["기록실", "기록실"], ["주간 계획", "계획"], ["더보기", "더보기"]];
+
+/* ---------- 유틸 ---------- */
+var pad = function (n) { return String(n).padStart(2, "0"); };
+var ymd = function (d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+var parseD = function (s) { var p = s.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+var todayStr = function () { return ymd(new Date()); };
+var dowOf = function (s) { return DOW[parseD(s).getDay()]; };
+var addDays = function (s, n) { var d = parseD(s); d.setDate(d.getDate() + n); return ymd(d); };
+var weekStart = function (s) { var d = parseD(s); var k = (d.getDay() + 6) % 7; return addDays(s, -k); };
+var shortD = function (s) { var p = s.split("-"); return Number(p[1]) + "/" + Number(p[2]); };
+var mdLabel = function (s) { var p = s.split("-").map(Number); return p[1] + "/" + p[2] + "(" + dowOf(s) + ")"; };
+var nf = function (n) { return String(Math.round(n * 100) / 100); };
+var uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); };
+var num = function (x, d) { return typeof x === "number" && isFinite(x) ? x : (d || 0); };
+var e1rm = function (w, r) { return r <= 1 ? w : w * (1 + r / 30); };
+var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+var A = function (o) { var s = ""; for (var k in o) { if (o[k] === false || o[k] == null) continue; s += " " + k + '="' + esc(o[k] === true ? "" : o[k]) + '"'; } return s; };
+var norm = function (s) { return String(s).replace(/\s+/g, "").toLowerCase(); };
+var monthStartOf = function (s) { return s.slice(0, 8) + "01"; };
+function addMonthsStr(s, n) { var p = s.split("-").map(Number); return ymd(new Date(p[0], p[1] - 1 + n, 1)); }
+var dayNum = function (s) { return Number(s.slice(8, 10)); };
+var diffDays = function (a, b) { return Math.round((parseD(b).getTime() - parseD(a).getTime()) / 86400000); };
+var comma = function (n) { return Math.round(n).toLocaleString("ko-KR"); };
+var inRange = function (d, a, b) { return d >= a && d <= b; };
+
+function repsFromTarget(t, fallback) { var m = /×\s*(\d+)/.exec(t); return m ? Number(m[1]) : fallback; }
+
+function defaultPlan() { var p = {}; DAYS.forEach(function (d) { p[d.k] = { label: d.label, tags: (DEFAULT_TAGS[d.k] || []).slice(), items: d.items.map(function (i) { return { n: i.n, t: i.t }; }) }; }); return p; }
+function defaultLabel(k) { var d = DAYS.find(function (x) { return x.k === k; }); return d ? d.label : k; }
+function parsePlan(raw) {
+  var p = defaultPlan();
+  if (!raw || typeof raw !== "object") return p;
+  WEEK.forEach(function (k) {
+    var v = raw[k];
+    if (!v || typeof v !== "object") return;
+    var items = [];
+    if (Array.isArray(v.items)) v.items.forEach(function (it) { var z = it || {}; if (typeof z.n === "string" && z.n && !items.some(function (q) { return q.n === z.n; })) items.push({ n: z.n, t: typeof z.t === "string" ? z.t : "" }); });
+    p[k] = { label: typeof v.label === "string" ? v.label : p[k].label, tags: Array.isArray(v.tags) ? v.tags.filter(function (x) { return typeof x === "string"; }) : [], items: Array.isArray(v.items) ? items : p[k].items };
+  });
+  return p;
+}
+var planTags = function (plan, k) { return plan[k] ? plan[k].tags : []; };
+var TAG_SEP = " · ";
+function sessionTagText(s) {
+  var r = (s.routine || "").trim();
+  if (!r) return "";
+  var parts = r.split(/\s*[·,+\/]\s*/).filter(Boolean);
+  return parts.length && parts.every(function (x) { return TAGS.indexOf(x) >= 0; }) ? parts.join(TAG_SEP) : "";
+}
+function cloneDay(d) { return { label: d.label, tags: d.tags.slice(), items: d.items.map(function (i) { return { n: i.n, t: i.t }; }) }; }
+
+function meta(name, day, custom, plan) {
+  var d = DAYS.find(function (x) { return x.k === day; });
+  var all = []; DAYS.forEach(function (x) { all = all.concat(x.items); });
+  var hit = (d && d.items.find(function (i) { return i.n === name; })) || all.find(function (i) { return i.n === name; });
+  var c = custom.find(function (x) { return x.n === name; });
+  var base = { t: "", reps: 10, f: undefined };
+  if (hit) base = { t: hit.t, reps: hit.reps, f: hit.f };
+  else if (c && c.bw) base.f = "bw";
+  if (plan) {
+    var pd = plan[day];
+    var pi = (pd && pd.items.find(function (i) { return i.n === name; })) || null;
+    if (!pi) { for (var i = 0; i < WEEK.length && !pi; i++) { var pk = plan[WEEK[i]]; if (pk) pi = pk.items.find(function (q) { return q.n === name; }) || null; } }
+    if (pi) return { t: pi.t, reps: repsFromTarget(pi.t, base.reps), f: base.f };
+  }
+  return base;
+}
+function wPart(w, bw) { return bw ? (w === 0 ? "맨몸" : "+" + nf(w) + "kg") : nf(w) + "kg"; }
+function fmtSets(sets, bw, sec) {
+  var out = [], prev = -1;
+  sets.forEach(function (s, i) {
+    var r = nf(s.r) + (sec ? "초" : "");
+    out.push(i === 0 || s.w !== prev ? wPart(s.w, bw) + "×" + r : r);
+    prev = s.w;
+  });
+  return out.join(", ");
+}
+function bestSet(sets) {
+  var best = sets[0], hasW = false;
+  sets.forEach(function (s) { if (s.w > 0) hasW = true; });
+  sets.forEach(function (s) { if (hasW ? e1rm(s.w, s.r) > e1rm(best.w, best.r) : s.r > best.r) best = s; });
+  return { set: best, e: hasW ? e1rm(best.w, best.r) : 0 };
+}
+var sessSets = function (s) { return s.logs.reduce(function (a, l) { return a + l.sets.length; }, 0); };
+var sessVol = function (s) { return s.logs.reduce(function (a, l) { return a + (l.ex === "데드행" ? 0 : l.sets.reduce(function (b, x) { return b + x.w * x.r; }, 0)); }, 0); };
+var sortDesc = function (a, b) { return a.date === b.date ? b.ts - a.ts : a.date < b.date ? 1 : -1; };
+var sortAsc = function (a, b) { return a.date === b.date ? a.ts - b.ts : a.date < b.date ? -1 : 1; };
+function lastOf(sessions, ex, excludeId, date) {
+  var arr = sessions.slice().sort(sortDesc);
+  for (var i = 0; i < arr.length; i++) {
+    var s = arr[i];
+    if (s.id === excludeId || s.date > date) continue;
+    var l = s.logs.find(function (x) { return x.ex === ex; });
+    if (l && l.sets.length) return l;
+  }
+  return null;
+}
+
+/* ---------- 저장 ---------- */
+var KEY = "workout-log-v1";
+var memCopy = null;
+var persist = true;
+function emptyStore() { return { sessions: [], custom: [], bw: [], draft: null, step: 2.5, favs: [], plan: defaultPlan(), stash: null }; }
+function probe() { try { var k = KEY + "-probe"; localStorage.setItem(k, "1"); localStorage.removeItem(k); return true; } catch (e) { return false; } }
+function normalize(raw) {
+  if (!raw || typeof raw !== "object" || !Array.isArray(raw.sessions)) return null;
+  var o = raw, st = emptyStore();
+  o.sessions.forEach(function (s) {
+    if (!s || typeof s !== "object" || typeof s.date !== "string" || !Array.isArray(s.logs)) return;
+    var logs = [];
+    s.logs.forEach(function (l) {
+      var y = l || {};
+      if (typeof y.ex !== "string" || !Array.isArray(y.sets)) return;
+      logs.push({ ex: y.ex, sets: y.sets.map(function (z) { var q = z || {}; return { w: num(q.w), r: num(q.r), rir: typeof q.rir === "number" ? q.rir : null, done: true }; }) });
+    });
+    var day = typeof s.day === "string" ? s.day : dowOf(s.date);
+    st.sessions.push({ id: typeof s.id === "string" ? s.id : uid(), date: s.date, day: day, logs: logs, ts: num(s.ts), memo: typeof s.memo === "string" ? s.memo : undefined,
+      routine: typeof s.routine === "string" ? s.routine : defaultLabel(day) });
+  });
+  if (Array.isArray(o.custom)) o.custom.forEach(function (c) { var y = c || {}; if (typeof y.n === "string") st.custom.push({ n: y.n, bw: y.bw === true }); });
+  if (Array.isArray(o.bw)) o.bw.forEach(function (c) { var y = c || {}; if (typeof y.date === "string" && typeof y.kg === "number") st.bw.push({ date: y.date, kg: y.kg }); });
+  st.step = o.step === 1 || o.step === 5 ? o.step : 2.5;
+  if (Array.isArray(o.favs)) o.favs.forEach(function (f) { if (typeof f === "string" && st.favs.indexOf(f) < 0) st.favs.push(f); });
+  else st.custom.forEach(function (c) { if (st.favs.indexOf(c.n) < 0) st.favs.push(c.n); });
+  st.plan = parsePlan(o.plan);
+  // 12/17 독립 HTML 버전에서 저장된 계획: 부위 태그가 전혀 없으면 기본 부위 태그를 채움
+  if (o.plan && typeof o.plan === "object" && WEEK.every(function (k) { return !st.plan[k].tags.length; })) {
+    WEEK.forEach(function (k) { st.plan[k].tags = (DEFAULT_TAGS[k] || []).slice(); });
+  }
+  return st;
+}
+var isPreset = function (n) { return DAYS.some(function (d) { return d.items.some(function (i) { return i.n === n; }); }); };
+
+/* ---------- 마크다운 내보내기 ---------- */
+function mdSet(s, bw, sec) {
+  var w = bw ? (s.w === 0 ? "맨몸" : "맨몸+" + nf(s.w) + "kg") : nf(s.w) + "kg";
+  return w + " x " + nf(s.r) + (sec ? "초" : "") + (s.rir !== null ? " @RIR" + s.rir : "");
+}
+function sessionMd(s, custom, bwList) {
+  var bw = bwList.find(function (b) { return b.date === s.date; });
+  var L = ["---", "date: " + s.date, "day: " + dowOf(s.date), "routine: " + (s.routine != null ? s.routine : defaultLabel(s.day))];
+  if (bw) L.push("bodyweight_kg: " + bw.kg.toFixed(1));
+  L.push("---");
+  s.logs.forEach(function (l) {
+    var m = meta(l.ex, s.day, custom);
+    L.push("## " + l.ex);
+    l.sets.forEach(function (x, i) { L.push("- " + (i + 1) + ": " + mdSet(x, m.f === "bw" || m.f === "sec", m.f === "sec")); });
+  });
+  var memo = (s.memo || "").trim();
+  if (memo) { L.push("## 메모"); memo.split("\n").forEach(function (x) { L.push(x); }); }
+  return L.join("\n") + "\n";
+}
+
+/* ---------- Victor Wiki 자동 저장 연동 (이 브라우저에만 저장되는 선택 설정) ---------- */
+var SYNC_KEY = "workout-log-sync-v1";
+var sync = { url: "", token: "", auto: false, pending: [], last: null };
+var syncMem = null;
+function loadSync() {
+  try {
+    var raw = persist ? localStorage.getItem(SYNC_KEY) : syncMem;
+    if (!raw) return;
+    var o = JSON.parse(raw);
+    if (!o || typeof o !== "object") return;
+    sync.url = typeof o.url === "string" ? o.url : "";
+    sync.token = typeof o.token === "string" ? o.token : "";
+    sync.auto = o.auto === true;
+    sync.pending = Array.isArray(o.pending) ? o.pending.filter(function (x) { return typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x); }) : [];
+    sync.last = o.last && typeof o.last === "object" ? o.last : null;
+  } catch (e) {}
+}
+function saveSync() {
+  var raw = JSON.stringify(sync);
+  syncMem = raw;
+  try { localStorage.setItem(SYNC_KEY, raw); } catch (e) {}
+}
+function syncUrlOk(u) { return /^https:\/\/[^\s]+$/i.test(String(u || "").trim()); }
+function syncConfigured() { return syncUrlOk(sync.url); }
+function syncTime(t) { var d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+function setSyncLast(state, msg, date) { sync.last = { state: state, msg: msg, at: Date.now(), date: date || "" }; saveSync(); updateSyncStatusDom(); }
+function syncStatusHtml() {
+  var parts = [];
+  if (sync.last) parts.push(esc(syncTime(sync.last.at) + " · " + sync.last.msg));
+  if (sync.pending.length) parts.push("대기 중 " + sync.pending.length + "건 (" + sync.pending.map(shortD).join(", ") + ")");
+  if (!parts.length) return '<div class="syncstatus" id="syncStatus">아직 전송한 기록이 없어요.</div>';
+  var cls = sync.pending.length ? "wait" : (sync.last ? sync.last.state : "");
+  return '<div class="syncstatus ' + cls + '" id="syncStatus">' + parts.join("<br>") + "</div>";
+}
+function updateSyncStatusDom() { var el = document.getElementById("syncStatus"); if (el) { var t = document.createElement("div"); t.innerHTML = syncStatusHtml(); el.replaceWith(t.firstChild); } }
+function dayMd(date) {
+  return store.sessions.filter(function (s) { return s.date === date; }).sort(function (a, b) { return a.ts - b.ts; }).map(function (s) {
+    return "<!-- workout:" + s.id + " -->\n" + sessionMd(s, store.custom, store.bw) + "<!-- /workout:" + s.id + " -->\n";
+  }).join("\n");
+}
+function postSync(payload) {
+  var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 20000) : null;
+  return fetch(sync.url.trim(), {
+    method: "POST", redirect: "follow",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload),
+    signal: ctrl ? ctrl.signal : undefined
+  }).then(function (res) { return res.text(); }).then(function (t) {
+    var j = null; try { j = JSON.parse(t); } catch (e) {}
+    if (!j || typeof j !== "object") return { ok: false, error: "bad_response" };
+    return j;
+  }).finally(function () { if (timer) clearTimeout(timer); });
+}
+function syncErrMsg(code) {
+  if (code === "unauthorized") return "인증 토큰이 맞지 않아요.";
+  if (code === "bad_filename" || code === "bad_date") return "파일 이름 형식이 맞지 않아요.";
+  if (code === "bad_response") return "응답을 읽을 수 없어요. 웹훅 URL과 배포 설정을 확인해 주세요.";
+  if (code === "no_folder") return "Drive 폴더를 찾지 못했어요.";
+  return "전송 실패" + (code ? " (" + code + ")" : "");
+}
+var syncBusy = {};
+function sendDate(date, reason) {
+  if (!syncConfigured()) return Promise.resolve({ ok: false, error: "no_url" });
+  if (syncBusy[date]) return syncBusy[date];
+  var md = dayMd(date);
+  var list = store.sessions.filter(function (s) { return s.date === date; });
+  var routine = list.length ? (list[list.length - 1].routine != null ? list[list.length - 1].routine : "") : "";
+  var payload = { type: "workout-log", action: md ? "upsert" : "delete", filename: date + ".md", date: date, routine: routine, markdown: md,
+    sessionIds: list.map(function (s) { return s.id; }), reason: reason || "manual", token: sync.token || "", sentAt: new Date().toISOString() };
+  var done = function (r) { delete syncBusy[date]; return r; };
+  syncBusy[date] = (navigator.onLine === false ? Promise.reject(new Error("offline")) : postSync(payload)).then(function (j) {
+    if (j && j.ok) {
+      sync.pending = sync.pending.filter(function (x) { return x !== date; });
+      var how = j.action === "created" ? "새로 저장" : j.action === "updated" ? "갱신" : j.action === "deleted" ? "삭제 표시" : "반영";
+      setSyncLast("ok", date + ".md " + how + " 완료", date);
+      return { ok: true, msg: "Victor Wiki 전송 완료 (" + date + ".md)" };
+    }
+    setSyncLast("err", date + ".md " + syncErrMsg(j && j.error), date);
+    return { ok: false, msg: "Victor Wiki 전송 실패 · " + syncErrMsg(j && j.error) };
+  }).catch(function () {
+    if (sync.pending.indexOf(date) < 0) sync.pending.push(date);
+    setSyncLast("wait", date + ".md 전송 실패 · 오프라인 대기로 저장했어요", date);
+    return { ok: false, queued: true, msg: "Victor Wiki 전송 대기 · 연결되면 다시 보내요" };
+  }).then(done);
+  return syncBusy[date];
+}
+var flushing = false;
+function flushPending(silent) {
+  if (flushing || !sync.pending.length || !syncConfigured() || navigator.onLine === false) return Promise.resolve();
+  flushing = true;
+  var dates = sync.pending.slice();
+  var chain = Promise.resolve();
+  dates.forEach(function (dt) { chain = chain.then(function () { return sendDate(dt, "retry"); }); });
+  return chain.then(function () { flushing = false; if (!silent && !sync.pending.length) flash("대기하던 Victor Wiki 전송을 마쳤어요."); render(); });
+}
+function autoSend(date) {
+  if (!sync.auto || !syncConfigured()) return;
+  sendDate(date, "save").then(function (r) { if (r && r.msg) flash(r.msg); render(); });
+}
+
+/* ---------- 상태 ---------- */
+var store = emptyStore();
+var ui = { tab: "기록", tPeriod: "주간", tMetric: "최대중량", tBarSel: -1, tOpen: "", moreTab: "몸무게", hTab: "날짜별", newBw: false, selEx: "",
+  bwIn: null, importText: "", confirmDel: "", lastSavedId: "", range: "최근 7일", openMd: "", planDay: dowOf(todayStr()), planTarget: "화", planPicker: false, planNew: "",
+  confirmReset: false, picker: false, query: "", dateOpen: false, memoOpen: false, moreOpen: false, menuDel: false, editCustom: "", editName: "", delCustom: "",
+  openHist: {}, mdStatus: {} };
+var toastTimer = null;
+var freshDraft = function () { return { date: todayStr(), day: dowOf(todayStr()), logs: [], editId: null, memo: "" }; };
+
+function load() {
+  persist = probe();
+  var st = null, raw = null;
+  try {
+    raw = persist ? localStorage.getItem(KEY) : memCopy;
+    if (raw) {
+      st = normalize(JSON.parse(raw));
+      if (st) { var o = JSON.parse(raw); if (o.draft && Array.isArray(o.draft.logs)) st.draft = o.draft; if (o.stash && Array.isArray(o.stash.logs)) st.stash = o.stash; }
+    }
+  } catch (e) { st = null; }
+  if (st) {
+    if (st.bw.length) ui.bwIn = st.bw.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0].kg;
+    if (!st.draft || st.draft.logs.length === 0) st.draft = { date: todayStr(), day: dowOf(todayStr()), logs: [], editId: null };
+    store = st;
+  }
+  if (!store.draft) store.draft = freshDraft();
+  if (ui.bwIn == null) ui.bwIn = 70;
+}
+function save() {
+  var raw = JSON.stringify(store);
+  memCopy = raw;
+  try { localStorage.setItem(KEY, raw); } catch (e) { persist = false; }
+}
+function flash(m) {
+  var el = document.getElementById("toast");
+  el.textContent = m; el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { el.hidden = true; }, 3500);
+}
+function draft() { return store.draft; }
+function upd(f) { store.draft = f(store.draft || freshDraft()); }
+
+/* ---------- 파생 ---------- */
+function allNamesOf() {
+  var plan = store.plan, all = [];
+  DAYS.forEach(function (dd) { dd.items.forEach(function (it) { if (all.indexOf(it.n) < 0) all.push(it.n); }); });
+  store.custom.forEach(function (c) { if (all.indexOf(c.n) < 0) all.push(c.n); });
+  WEEK.forEach(function (k) { (plan[k] ? plan[k].items : []).forEach(function (it) { if (all.indexOf(it.n) < 0) all.push(it.n); }); });
+  return all;
+}
+
+/* ---------- 동작 ---------- */
+function addEx(name) {
+  upd(function (d) {
+    if (d.logs.some(function (l) { return l.ex === name; })) return d;
+    var m = meta(name, d.day, store.custom, store.plan);
+    var last = lastOf(store.sessions, name, d.editId, d.date);
+    var f = last && last.sets[0];
+    var s0 = f ? { w: f.w, r: f.r, rir: null, done: false } : { w: m.f === "bw" || m.f === "sec" ? 0 : 20, r: m.reps, rir: null, done: false };
+    d.logs = d.logs.concat([{ ex: name, sets: [s0] }]);
+    return d;
+  });
+  commit();
+}
+function patchSet(ei, si, x) {
+  upd(function (d) { d.logs = d.logs.map(function (l, i) { if (i !== ei) return l; return { ex: l.ex, sets: l.sets.map(function (s, j) { if (j !== si) return s; var n = {}; for (var k in s) n[k] = s[k]; for (var q in x) n[q] = x[q]; return n; }) }; }); return d; });
+}
+function addSet(ei) {
+  upd(function (d) { d.logs = d.logs.map(function (l, i) { if (i !== ei) return l; var p = l.sets[l.sets.length - 1]; return { ex: l.ex, sets: l.sets.concat([p ? { w: p.w, r: p.r, rir: null, done: false } : { w: 0, r: 8, rir: null, done: false }]) }; }); return d; });
+  commit();
+}
+function delSet(ei, si) {
+  upd(function (d) { d.logs = d.logs.map(function (l, i) { return i !== ei ? l : { ex: l.ex, sets: l.sets.filter(function (_, j) { return j !== si; }) }; }).filter(function (l) { return l.sets.length > 0; }); return d; });
+  commit();
+}
+function delEx(ei) { upd(function (d) { d.logs = d.logs.filter(function (_, i) { return i !== ei; }); return d; }); commit(); }
+
+function saveSession() {
+  var d = draft();
+  var logs = d.logs.map(function (l) { return { ex: l.ex, sets: l.sets.filter(function (s) { return s.done; }).map(function (s) { return { w: s.w, r: s.r, rir: s.rir, done: true }; }) }; }).filter(function (l) { return l.sets.length > 0; });
+  if (!logs.length) {
+    if (d.editId) { deleteSession(d.editId); flash("완료한 세트가 없어서 이 기록을 삭제했어요."); }
+    return;
+  }
+  var id = d.editId || uid();
+  var prev = store.sessions.find(function (s) { return s.id === id; });
+  var memo = (d.memo || "").trim();
+  var routine = prev ? (prev.routine != null ? prev.routine : defaultLabel(prev.day)) : (planTags(store.plan, d.day).join(TAG_SEP) || d.day);
+  var sess = { id: id, date: d.date, day: d.day, logs: logs, ts: prev ? prev.ts : Date.now(), memo: memo || undefined, routine: routine };
+  var wasEdit = !!d.editId;
+  var prevDate = prev ? prev.date : null;
+  store.sessions = store.sessions.filter(function (x) { return x.id !== id; }).concat([sess]);
+  if (wasEdit) { store.draft = store.stash || freshDraft(); store.stash = null; } else store.draft = freshDraft();
+  ui.lastSavedId = id; ui.moreOpen = false; ui.memoOpen = false; ui.dateOpen = false;
+  commit();
+  flash(wasEdit ? "수정 내용을 저장했어요." : "저장했어요! 아래 ‘오늘 기록 복사’로 마크다운을 복사할 수 있어요.");
+  if (prevDate && prevDate !== sess.date) autoSend(prevDate);
+  autoSend(sess.date);
+}
+function startEdit(id) {
+  var s = store.sessions.find(function (x) { return x.id === id; });
+  if (!s) return;
+  var cur = store.draft;
+  var keep = cur && !cur.editId && (cur.logs.length > 0 || !!(cur.memo || "").trim()) ? cur : (cur && cur.editId ? store.stash || null : null);
+  store.stash = keep;
+  store.draft = { date: s.date, day: s.day, editId: id, memo: s.memo || "", logs: s.logs.map(function (l) { return { ex: l.ex, sets: l.sets.map(function (x) { return { w: x.w, r: x.r, rir: x.rir, done: true }; }) }; }) };
+  ui.tab = "기록"; ui.picker = false; ui.moreOpen = false; ui.menuDel = false; ui.confirmDel = ""; ui.dateOpen = false; ui.memoOpen = false;
+  commit();
+  window.scrollTo(0, 0);
+}
+function cancelEdit() {
+  store.draft = store.stash || freshDraft(); store.stash = null;
+  ui.moreOpen = false; ui.menuDel = false; ui.memoOpen = false; ui.dateOpen = false;
+  commit();
+}
+function deleteSession(id) {
+  var gone = store.sessions.find(function (x) { return x.id === id; });
+  store.sessions = store.sessions.filter(function (x) { return x.id !== id; });
+  var editing = store.draft && store.draft.editId === id;
+  if (editing) { store.draft = store.stash || freshDraft(); store.stash = null; }
+  if (ui.lastSavedId === id) ui.lastSavedId = "";
+  ui.confirmDel = ""; ui.menuDel = false; ui.moreOpen = false;
+  commit();
+  if (gone) autoSend(gone.date);
+}
+function renameCustom(oldN, rawNew) {
+  var nn = String(rawNew || "").trim();
+  if (!nn || nn === oldN) { ui.editCustom = ""; render(); return; }
+  if (allNamesOf().indexOf(nn) >= 0) { flash("'" + nn + "' 이름의 종목이 이미 있어요."); return; }
+  var ren = function (n) { return n === oldN ? nn : n; };
+  var renLogs = function (logs) { return logs.map(function (l) { return { ex: ren(l.ex), sets: l.sets }; }); };
+  var plan = {};
+  Object.keys(store.plan).forEach(function (k) { plan[k] = { label: store.plan[k].label, tags: store.plan[k].tags, items: store.plan[k].items.map(function (it) { return { n: ren(it.n), t: it.t }; }) }; });
+  store.plan = plan;
+  store.custom = store.custom.map(function (c) { return { n: ren(c.n), bw: c.bw }; });
+  store.favs = store.favs.map(ren);
+  store.sessions = store.sessions.map(function (x) { var c = {}; for (var k in x) c[k] = x[k]; c.logs = renLogs(x.logs); return c; });
+  if (store.draft) store.draft.logs = renLogs(store.draft.logs);
+  if (store.stash) store.stash.logs = renLogs(store.stash.logs);
+  ui.editCustom = ""; ui.query = "";
+  commit();
+  flash("'" + oldN + "' → '" + nn + "'(으)로 바꿨어요. 기존 기록·즐겨찾기·계획에도 반영했어요.");
+}
+function deleteCustom(n) {
+  var plan = {};
+  Object.keys(store.plan).forEach(function (k) { plan[k] = { label: store.plan[k].label, tags: store.plan[k].tags, items: store.plan[k].items.filter(function (it) { return it.n !== n; }) }; });
+  store.plan = plan;
+  store.custom = store.custom.filter(function (c) { return c.n !== n; });
+  store.favs = store.favs.filter(function (f) { return f !== n; });
+  ui.delCustom = "";
+  commit();
+}
+var isCustomName = function (n) { return store.custom.some(function (c) { return c.n === n; }) && !isPreset(n); };
+function setPD(f) { var k = ui.planDay; store.plan[k] = f(store.plan[k] || defaultPlan()[k]); }
+
+function copyText(text, ta, onDone, onFail) {
+  var fallback = function () {
+    try { if (ta) { ta.focus(); ta.select(); try { ta.setSelectionRange(0, ta.value.length); } catch (e) {} if (document.execCommand("copy")) { onDone(); return; } } } catch (e) {}
+    if (ta) { ta.focus(); ta.select(); }
+    onFail();
+  };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(onDone, fallback); else fallback(); } catch (e) { fallback(); }
+}
+
+/* ---------- 렌더링 부품 ---------- */
+function btn(label, act, kind, o) {
+  o = o || {};
+  return '<button type="button" class="btn ' + (kind || "soft") + (o.big ? " big" : "") + (o.cls ? " " + o.cls : "") + '"' + A({ "data-act": act, "data-v": o.v, "data-i": o.i, "data-j": o.j, disabled: o.disabled, style: o.style }) + ">" + esc(label) + "</button>";
+}
+function chip(title, sub, act) {
+  return '<button type="button" class="chip"' + A({ "data-act": act, "data-v": title }) + '><span class="t">' + esc(title) + "</span>" + (sub ? '<span class="s">' + esc(sub) + "</span>" : "") + "</button>";
+}
+function seg(options, value, act, cls) {
+  return '<div class="seg ' + (cls || "") + '">' + options.map(function (o) { return '<button type="button" class="' + (o === value ? "on" : "") + '"' + A({ "data-act": act, "data-v": o }) + ">" + esc(o) + "</button>"; }).join("") + "</div>";
+}
+function sec(heading, body, extra) { return '<section class="sec"' + (extra || "") + ">" + (heading ? "<h2>" + esc(heading) + "</h2>" : "") + body + "</section>"; }
+function mdCopy(text, fileName, label, key) {
+  var st = ui.mdStatus[key] || "";
+  var rows = Math.min(18, text.split("\n").length + 1);
+  return '<div class="md"><div class="small">파일 이름: ' + esc(fileName) + "</div>" +
+    '<textarea class="md" readonly rows="' + rows + '"' + A({ id: "md-" + key }) + ">" + esc(text) + "</textarea>" +
+    btn(label, "copymd", "primary", { big: true, v: key }) +
+    (st === "ok" ? '<div class="muted">복사했어요. 메모 앱이나 위키 등에 붙여넣어 주세요.</div>' : "") +
+    (st === "fail" ? '<div class="muted">자동 복사가 막혀 있어요. 위 상자를 길게 눌러 전체 선택 후 복사해 주세요.</div>' : "") + "</div>";
+}
+function confirmBox(text, yesAct, noAct, v) {
+  return '<div class="confirm"><span style="flex:1 1 120px;font-size:15px">' + esc(text) + "</span>" +
+    btn("삭제", yesAct, "primary", { v: v, style: "min-height:44px" }) + btn("취소", noAct, "soft", { v: v, style: "min-height:44px" }) + "</div>";
+}
+function lineChart(series, floor, ceiling, unit) {
+  var W = 560, H = 230, L = 44, R = 12, T = 14, B = 34;
+  var n = series[0].values.length;
+  var x = function (i) { return n <= 1 ? (L + W - R) / 2 : L + (i * (W - L - R)) / (n - 1); };
+  var y = function (v) { return T + (H - T - B) * (1 - (v - floor) / ((ceiling - floor) || 1)); };
+  var s = '<svg class="chart" viewBox="0 0 ' + W + " " + H + '" role="img">';
+  for (var g = 0; g <= 4; g++) {
+    var v = floor + ((ceiling - floor) * g) / 4, yy = y(v);
+    s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '" stroke="var(--subtle-border)"/>';
+    s += '<text x="' + (L - 6) + '" y="' + (yy + 4) + '" font-size="11" text-anchor="end" fill="var(--text2)">' + nf(Math.round(v * 10) / 10) + "</text>";
+  }
+  series[0].xlabels.forEach(function (lb, i) { if (lb) s += '<text x="' + x(i) + '" y="' + (H - 12) + '" font-size="11" text-anchor="middle" fill="var(--text2)">' + esc(lb) + "</text>"; });
+  series.forEach(function (sr) {
+    var pts = sr.values.map(function (v, i) { return x(i) + "," + y(v); }).join(" ");
+    s += '<polyline points="' + pts + '" fill="none" stroke="' + sr.color + '" stroke-width="2.5"' + (sr.dashed ? ' stroke-dasharray="6 5"' : "") + ' stroke-linejoin="round"/>';
+    sr.values.forEach(function (v, i) { s += '<circle cx="' + x(i) + '" cy="' + y(v) + '" r="3.5" fill="' + sr.color + '"/>'; });
+  });
+  s += "</svg>";
+  var lg = '<div class="row g6 small">' + series.map(function (sr) { return '<span><span style="display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;background:' + sr.color + (sr.dashed ? ";opacity:.7" : "") + '"></span>' + esc(sr.label) + "</span>"; }).join("") + (unit ? '<span style="margin-left:auto">단위: ' + esc(unit) + "</span>" : "") + "</div>";
+  return s + lg;
+}
+function columns(points) {
+  var W = 560, H = 210, L = 10, R = 10, T = 26, B = 32;
+  var max = Math.max.apply(null, points.map(function (p) { return p.value; }).concat([1]));
+  var bw = (W - L - R) / points.length;
+  var s = '<svg class="chart" viewBox="0 0 ' + W + " " + H + '" role="img">';
+  points.forEach(function (p, i) {
+    var h = ((H - T - B) * p.value) / max, x = L + i * bw + bw * 0.18, y = H - B - h;
+    s += '<rect x="' + x + '" y="' + y + '" width="' + bw * 0.64 + '" height="' + Math.max(h, 0) + '" rx="4" fill="' + (p.emphasis ? "var(--accent)" : "var(--bar-rest)") + '"/>';
+    s += '<text x="' + (x + bw * 0.32) + '" y="' + (y - 7) + '" font-size="12" text-anchor="middle" fill="var(--text)">' + esc(p.display) + "</text>";
+    s += '<text x="' + (x + bw * 0.32) + '" y="' + (H - 12) + '" font-size="11" text-anchor="middle" fill="var(--text2)">' + esc(p.label) + "</text>";
+  });
+  s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + (H - B) + '" y2="' + (H - B) + '" stroke="var(--border)"/></svg>';
+  return s;
+}
+function sparseLabels(arr, get) {
+  var step = Math.ceil(arr.length / 5);
+  return arr.map(function (p, i) { return i === 0 || i === arr.length - 1 || i % step === 0 ? get(p) : ""; });
+}
+function spark(values, color) {
+  var W = 84, H = 28, pd = 3, v = values;
+  if (!v.length) return "";
+  var mn = Math.min.apply(null, v), mx = Math.max.apply(null, v);
+  var x = function (i) { return v.length === 1 ? W / 2 : pd + (i * (W - pd * 2)) / (v.length - 1); };
+  var y = function (n) { return mx === mn ? H / 2 : H - pd - ((n - mn) / (mx - mn)) * (H - pd * 2); };
+  var s = '<svg class="spark" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" aria-hidden="true">';
+  if (v.length > 1) s += '<polyline points="' + v.map(function (n, i) { return x(i) + "," + y(n); }).join(" ") + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+  s += '<circle cx="' + x(v.length - 1) + '" cy="' + y(v[v.length - 1]) + '" r="3" fill="' + color + '"/></svg>';
+  return s;
+}
+function stepper(value, caption, id) {
+  return '<div class="step"><div class="c">' + esc(caption) + '</div><div class="b">' +
+    '<button type="button" data-act="bw-" aria-label="체중 줄이기">−</button>' +
+    '<input inputmode="decimal"' + A({ id: id, "data-in": "bw", value: nf(value) }) + ">" +
+    '<button type="button" data-act="bw+" aria-label="체중 늘리기">+</button></div></div>';
+}
+
+/* ---------- 렌더 ---------- */
+function render() {
+  var today = todayStr();
+  var d = draft();
+  var plan = store.plan;
+  var tab = ui.tab;
+  var isMore = tab === "몸무게" || tab === "백업" || tab === "연동";
+  var out = '<div class="tabs">' + NAV.map(function (p) {
+    var active = p[0] === "더보기" ? isMore : tab === p[0];
+    return '<button type="button" class="' + (active ? "on" : "") + '"' + A({ "data-act": "nav", "data-v": p[0] }) + ">" + p[1] + "</button>";
+  }).join("") + "</div>";
+  if (isMore) out += '<div class="subtabs">' + ["몸무게", "백업", "연동"].map(function (k) { return '<button type="button" class="' + (tab === k ? "on" : "") + '"' + A({ "data-act": "moretab", "data-v": k }) + ">" + k + "</button>"; }).join("") + "</div>";
+  if (!persist && tab !== "백업") out += '<div class="callout warn"><b>자동 저장 불가</b> · 이 화면에서는 브라우저 저장소를 쓸 수 없어요. 새로고침하면 기록이 사라질 수 있으니 더보기 → 백업에서 코드를 복사해 두세요.</div>';
+
+  var logCount = {};
+  store.sessions.forEach(function (s) { s.logs.forEach(function (l) { logCount[l.ex] = (logCount[l.ex] || 0) + 1; }); });
+  var allNames = allNamesOf();
+  var byFreq = function (a, b) { return (logCount[b] || 0) - (logCount[a] || 0) || allNames.indexOf(a) - allNames.indexOf(b); };
+  var starred = store.favs.filter(function (n) { return allNames.indexOf(n) >= 0; }).sort(byFreq);
+  var subOf = function (n) { var m = meta(n, d.day, store.custom, store.plan); return m.t ? m.t : m.f === "bw" ? "맨몸" : undefined; };
+  var floatHtml = "";
+
+  /* ---- 기록 ---- */
+  if (tab === "기록" && !ui.picker) {
+    var b = '<div class="rec">';
+    if (d.editId) b += '<div class="editbanner"><span>' + esc(mdLabel(d.date)) + ' 기록 수정 중</span>' + btn("취소", "canceledit", "soft", { style: "min-height:40px" }) + "</div>";
+    var canSave = d.logs.reduce(function (a, l) { return a + l.sets.filter(function (s) { return s.done; }).length; }, 0) > 0 || !!d.editId;
+    b += '<div class="topbar"><button type="button" class="datebtn" data-act="dateopen">' + esc(mdLabel(d.date)) + ' <span class="ar">' + (ui.dateOpen ? "▴" : "▾") + "</span></button>" +
+      '<div style="display:flex;align-items:center;gap:4px"><button type="button" class="dots" data-act="moreopen" aria-label="메뉴">⋯</button>' +
+      '<button type="button" class="savebtn" data-act="save"' + (canSave ? "" : " disabled") + ">" + (d.editId ? "수정 저장" : "저장") + "</button></div></div>";
+    if (ui.dateOpen) b += '<div class="row"><input class="inp" type="date"' + A({ value: d.date, "data-in": "date" }) + ">" + (d.editId ? '<span class="muted">저장된 기록 수정 중</span>' : "") + "</div>";
+    if (ui.moreOpen) {
+      b += '<div class="row g6">';
+      if (d.editId) {
+        if (ui.menuDel) b += '<span style="align-self:center;font-size:14px">정말 삭제할까요?</span>' + btn("삭제", "menudelok", "soft") + btn("취소", "menudelcancel", "quiet");
+        else b += btn("이 기록 삭제", "menudel", "quiet") + btn("수정 취소", "canceledit", "quiet");
+      } else b += btn("이 화면 비우기", "clear", "quiet");
+      b += "</div>";
+    }
+    d.logs.forEach(function (lg, ei) {
+      var m = meta(lg.ex, d.day, store.custom, store.plan);
+      var last = lastOf(store.sessions, lg.ex, d.editId, d.date);
+      var bw = m.f === "bw", sc = m.f === "sec";
+      b += '<div class="lc"><div class="hd"><div style="min-width:0"><span class="nm">' + esc(lg.ex) + "</span>" + (m.t ? '<span class="tg">목표 ' + esc(m.t) + "</span>" : "") + "</div>" +
+        '<button type="button" class="del"' + A({ "data-act": "delex", "data-i": ei }) + ">삭제</button></div>";
+      b += '<div class="grid h"><div>#</div><div>이전</div><div>' + (bw ? "추가kg" : "kg") + "</div><div>" + (sc ? "초" : "회") + "</div><div>✓</div><div></div></div>";
+      lg.sets.forEach(function (s, si) {
+        var ps = last ? last.sets[si] : undefined;
+        var prev = "-";
+        if (ps) { var w = bw ? (ps.w === 0 ? "맨몸" : "+" + nf(ps.w)) : nf(ps.w); prev = w + "×" + nf(ps.r) + (sc ? "초" : ""); }
+        b += '<div class="grid' + (s.done ? " done" : "") + '"><div class="no">' + (si + 1) + '</div><div class="pv">' + esc(prev) + "</div>" +
+          '<input inputmode="decimal"' + A({ id: "w-" + ei + "-" + si, "data-in": "w", "data-i": ei, "data-j": si, value: nf(s.w), "aria-label": "세트 " + (si + 1) + " 무게" }) + ">" +
+          '<input inputmode="decimal"' + A({ id: "r-" + ei + "-" + si, "data-in": "r", "data-i": ei, "data-j": si, value: nf(s.r), "aria-label": "세트 " + (si + 1) + (sc ? " 초" : " 횟수") }) + ">" +
+          '<button type="button" class="ck' + (s.done ? " on" : "") + '"' + A({ "data-act": "done", "data-i": ei, "data-j": si, "aria-label": s.done ? "세트 완료 취소" : "세트 완료" }) + ">✓</button>" +
+          '<button type="button" class="x"' + A({ "data-act": "delset", "data-i": ei, "data-j": si, "aria-label": "세트 " + (si + 1) + " 삭제" }) + ">×</button></div>";
+      });
+      b += '<button type="button" class="addset"' + A({ "data-act": "addset", "data-i": ei }) + ">+ 세트 추가</button></div>";
+    });
+    b += '<button type="button" class="addex" data-act="pickeropen">+ 종목 추가</button>';
+    if (ui.memoOpen || (d.memo || "").length) b += '<textarea rows="3" placeholder="메모 (컨디션, 특이사항 등)" style="width:100%" data-in="memo">' + esc(d.memo || "") + "</textarea>";
+    else b += '<button type="button" class="memobtn" data-act="memoopen">+ 메모</button>';
+    var todaySessions = store.sessions.filter(function (s) { return s.date === today; }).sort(function (a, c) { return c.ts - a.ts; });
+    if (!d.editId && d.logs.length === 0 && todaySessions.length) {
+      b += '<div class="today"><div class="ttl">오늘 저장한 기록 ' + todaySessions.length + "건 · 수정하기</div>";
+      todaySessions.forEach(function (s) {
+        var tg = sessionTagText(s);
+        b += '<div class="titem"><div class="row" style="gap:4px;flex-wrap:nowrap"><button type="button" class="main"' + A({ "data-act": "edit", "data-v": s.id }) + ">" +
+          esc(s.day + "요일" + (tg ? " · " + tg : "") + " · " + s.logs.map(function (lg) { return lg.ex; }).slice(0, 3).join(", ") + (s.logs.length > 3 ? " 외 " + (s.logs.length - 3) : "") + " · " + sessSets(s) + "세트") + "</button>" +
+          btn("수정", "edit", "quiet sm", { v: s.id }) + (ui.confirmDel === s.id ? "" : btn("삭제", "askdel", "quiet sm", { v: s.id })) + "</div>";
+        if (ui.confirmDel === s.id) b += confirmBox("정말 삭제할까요?", "delok", "delcancel", s.id);
+        b += "</div>";
+      });
+      b += "</div>";
+    }
+    b += "</div>";
+    out += b;
+    var lastSaved = store.sessions.find(function (s) { return s.id === ui.lastSavedId; }) || null;
+    if (lastSaved) {
+      var tg2 = sessionTagText(lastSaved);
+      out += '<div style="margin-top:12px">' + sec("저장 완료 · " + lastSaved.date + " (" + dowOf(lastSaved.date) + ")" + (tg2 ? " · " + tg2 : ""),
+        mdCopy(sessionMd(lastSaved, store.custom, store.bw), lastSaved.date + ".md", "오늘 기록 복사", "saved"), ' id="saved"') + "</div>";
+    }
+  }
+
+  /* ---- 종목 선택창 ---- */
+  if (tab === "기록" && ui.picker) {
+    var q = ui.query.trim();
+    var pickerAll = allNames.slice().sort(byFreq).map(function (n) { return { n: n, c: logCount[n] || 0 }; });
+    var pickerList = q ? pickerAll.filter(function (x) { return norm(x.n).indexOf(norm(q)) >= 0; }) : pickerAll;
+    var exactHit = allNames.some(function (n) { return norm(n) === norm(q); });
+    var pb = '<div class="pick"><div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:17px;font-weight:700">종목 추가</span>' +
+      '<button type="button" data-act="pickerclose" style="min-height:40px;padding:0 8px;border:none;background:transparent;color:var(--text2);font-size:15px;cursor:pointer">닫기</button></div>';
+    pb += '<div style="display:flex;flex-direction:column;gap:4px">';
+    if (!pickerList.length) pb += '<div class="muted" style="padding:8px 4px">일치하는 종목이 없어요. 아래 버튼으로 새 종목을 추가할 수 있어요.</div>';
+    pickerList.forEach(function (x) {
+      var custom = isCustomName(x.n);
+      if (custom && ui.editCustom === x.n) {
+        pb += '<div class="pedit"><input class="inp"' + A({ id: "editname", value: ui.editName, "data-in": "editName", style: "flex:1 1 140px;min-width:0;height:44px;font-size:16px" }) + ">" +
+          btn("이름 저장", "renok", "primary", { v: x.n }) + btn("취소", "rencancel", "quiet") + "</div>";
+        return;
+      }
+      if (custom && ui.delCustom === x.n) {
+        pb += '<div class="pedit"><span style="flex:1 1 140px;font-size:14px">‘' + esc(x.n) + "’ 종목을 목록에서 삭제할까요? 지난 기록은 그대로 남아요.</span>" +
+          btn("삭제", "delcustom", "soft", { v: x.n }) + btn("취소", "delcustomcancel", "quiet") + "</div>";
+        return;
+      }
+      var on = d.logs.some(function (lg) { return lg.ex === x.n; });
+      var sub = subOf(x.n);
+      pb += '<div class="prow"><div class="sel1"><button type="button" class="pbtn' + (on ? " on" : "") + '"' + A({ "data-act": "pick", "data-v": x.n }) + '><span class="n">' + esc(x.n) + (on ? " ✓" : "") +
+        (sub ? '<span class="s">' + esc(sub) + "</span>" : "") + "</span>" + (x.c > 0 ? '<span class="c">' + x.c + "회</span>" : "") + "</button></div>";
+      if (custom) pb += '<button type="button" class="ic"' + A({ "data-act": "editcustom", "data-v": x.n, "aria-label": x.n + " 이름 수정" }) + ">✎</button>" +
+        '<button type="button" class="ic"' + A({ "data-act": "askdelcustom", "data-v": x.n, "aria-label": x.n + " 삭제" }) + ">×</button>";
+      pb += "</div>";
+    });
+    pb += "</div></div>";
+    out += pb;
+    floatHtml = '<div class="floatbar"><div class="in">' + (q && !exactHit ? btn("+ '" + q + "' 새 종목 추가", "picknew", "soft", { big: true }) : "") +
+      '<input' + A({ id: "q", value: ui.query, placeholder: "종목 검색...", "data-in": "query" }) + "></div></div>";
+  }
+
+  /* ---- 추이 ---- */
+  if (tab === "추이") {
+    var tWeek = ui.tPeriod === "주간";
+    var tCurStart = tWeek ? weekStart(today) : monthStartOf(today);
+    var tPrevStart = tWeek ? addDays(tCurStart, -7) : addMonthsStr(tCurStart, -1);
+    var tElapsed = diffDays(tCurStart, today);
+    var tPrevEnd = addDays(tPrevStart, tElapsed);
+    if (!tWeek) { var lastPrev = addDays(tCurStart, -1); if (tPrevEnd > lastPrev) tPrevEnd = lastPrev; }
+    var tPrevFullEnd = tWeek ? addDays(tPrevStart, 6) : addDays(tCurStart, -1);
+    var sumVol = function (ss) { return ss.reduce(function (a, s) { return a + sessVol(s); }, 0); };
+    var sumSets = function (ss) { return ss.reduce(function (a, s) { return a + sessSets(s); }, 0); };
+    var daysOf = function (ss) { var o = {}; ss.forEach(function (s) { o[s.date] = 1; }); return Object.keys(o).length; };
+    var tCurS = store.sessions.filter(function (s) { return inRange(s.date, tCurStart, today); });
+    var tPrevS = store.sessions.filter(function (s) { return inRange(s.date, tPrevStart, tPrevEnd); });
+    var tCurVol = sumVol(tCurS), tPrevVol = sumVol(tPrevS);
+    var tDiff = tCurVol - tPrevVol;
+    var tPct = tPrevVol > 0 ? (tDiff / tPrevVol) * 100 : null;
+    if (tPct !== null && !isFinite(tPct)) tPct = null;
+    var tCurSets = sumSets(tCurS), tPrevSets = sumSets(tPrevS);
+    var tBasis = tWeek ? "지난주 같은 기간(" + dowOf(tPrevStart) + "~" + dowOf(tPrevEnd) + ") 대비" : "지난달 같은 기간(1~" + dayNum(tPrevEnd) + "일) 대비";
+    var tBars = [];
+    if (tWeek) {
+      for (var i = 7; i >= 0; i--) {
+        var a0 = addDays(tCurStart, -7 * i), b0 = addDays(a0, 6);
+        var v0 = sumVol(store.sessions.filter(function (s) { return inRange(s.date, a0, b0); }));
+        tBars.push({ label: shortD(a0), value: v0, current: i === 0, tip: shortD(a0) + "~" + shortD(b0) + " " + comma(v0) + "kg", start: a0, end: b0 });
+      }
+    } else {
+      for (var j = 5; j >= 0; j--) {
+        var a1 = addMonthsStr(tCurStart, -j), b1 = addDays(addMonthsStr(a1, 1), -1);
+        var v1 = sumVol(store.sessions.filter(function (s) { return inRange(s.date, a1, b1); }));
+        tBars.push({ label: Number(a1.slice(5, 7)) + "월", value: v1, current: j === 0, tip: a1.slice(0, 4) + "년 " + Number(a1.slice(5, 7)) + "월 " + comma(v1) + "kg", start: a1, end: b1 });
+      }
+    }
+    var tSelBar = ui.tBarSel >= 0 && ui.tBarSel < tBars.length ? tBars[ui.tBarSel] : null;
+    var tb = '<div class="stack" style="gap:14px">';
+    tb += '<div class="ptoggle" role="group" aria-label="기간 선택">' + ["주간", "월간"].map(function (k) { return '<button type="button" class="' + (ui.tPeriod === k ? "on" : "") + '"' + A({ "data-act": "tperiod", "data-v": k, "aria-pressed": ui.tPeriod === k ? "true" : "false" }) + ">" + k + "</button>"; }).join("") + "</div>";
+    var sd = tCurSets - tPrevSets;
+    tb += '<div class="tcard"><div class="muted">' + (tWeek ? "이번 주" : "이번 달") + ' 총 볼륨</div><div class="row" style="align-items:baseline;gap:10px"><div class="big">' + comma(tCurVol) + "<span>kg</span></div>";
+    if (tPct === null) tb += '<span style="font-size:14px;color:var(--text3)">이전 기록 없음</span>';
+    else tb += '<span style="font-size:15px;font-weight:700;color:' + (tDiff > 0 ? "var(--success)" : tDiff < 0 ? "var(--danger)" : "var(--text2)") + '">' +
+      (tDiff > 0 ? "▲" : tDiff < 0 ? "▼" : "―") + " " + (tDiff > 0 ? "+" : tDiff < 0 ? "−" : "") + nf(Math.round(Math.abs(tPct) * 10) / 10) + "% (" + (tDiff > 0 ? "+" : tDiff < 0 ? "−" : "") + comma(Math.abs(tDiff)) + "kg)</span>";
+    tb += '</div><div class="small">' + esc(tBasis) + (tPct === null ? " · 비교할 " + (tWeek ? "지난주" : "지난달") + " 기록이 없어요" : " · " + (tWeek ? "지난주 같은 기간 " : "지난달 같은 기간 ") + comma(tPrevVol) + "kg") + "</div>";
+    tb += '<div style="font-size:14px;color:var(--text2);border-top:1px solid var(--subtle-border);padding-top:8px">총 ' + tCurSets + "세트" + (tPrevS.length ? " (" + (sd > 0 ? "+" : sd < 0 ? "−" : "±") + Math.abs(sd) + ")" : "") + " · 운동 " + daysOf(tCurS) + "일</div></div>";
+    tb += '<div style="display:flex;flex-direction:column;gap:6px"><div style="font-size:14px;font-weight:700">' + (tWeek ? "최근 8주 볼륨" : "최근 6개월 볼륨") + "</div>";
+    if (store.sessions.length) {
+      var mx = Math.max.apply(null, [1].concat(tBars.map(function (x) { return x.value; })));
+      var fmtB = function (v) { return v >= 10000 ? nf(Math.round(v / 100) / 10) + "t" : comma(v); };
+      tb += '<div class="bars">' + tBars.map(function (bb, bi) {
+        var h = bb.value > 0 ? Math.max(4, Math.round((bb.value / mx) * 118)) : 2;
+        return '<button type="button" class="bar' + (bb.current ? " cur" : "") + (ui.tBarSel === bi ? " sel" : "") + '"' + A({ "data-act": "tbar", "data-i": bi, "aria-label": bb.tip }) + ">" +
+          '<span class="v">' + (bb.value > 0 ? fmtB(bb.value) : "") + '</span><span class="b" style="height:' + h + "px;opacity:" + (bb.value > 0 ? 1 : 0.5) + '"></span><span class="l">' + esc(bb.label) + "</span></button>";
+      }).join("") + "</div>";
+      tb += '<div class="muted">' + (tSelBar ? esc((tWeek ? shortD(tSelBar.start) + "~" + shortD(tSelBar.end) : tSelBar.start.slice(0, 4) + "년 " + Number(tSelBar.start.slice(5, 7)) + "월") + " · " + comma(tSelBar.value) + "kg" + (tSelBar.current ? " (진행 중)" : "")) : "막대를 누르면 기간별 볼륨이 보여요. 테두리가 있는 막대가 " + (tWeek ? "이번 주예요." : "이번 달이에요.")) + "</div>";
+    } else tb += '<div class="muted" style="padding:12px 0">아직 저장된 운동이 없어요. 기록 탭에서 운동을 저장하면 볼륨 변화가 여기에 쌓여요.</div>';
+    tb += "</div></div>";
+    out += tb;
+
+    var exMap = {};
+    store.sessions.slice().sort(sortAsc).forEach(function (s) {
+      s.logs.forEach(function (lg) {
+        if (!lg.sets.length) return;
+        (exMap[lg.ex] = exMap[lg.ex] || []).push({ date: s.date, ts: s.ts, topW: Math.max.apply(null, lg.sets.map(function (x) { return x.w; })), topR: Math.max.apply(null, lg.sets.map(function (x) { return x.r; })), e: bestSet(lg.sets).e, sets: lg.sets });
+      });
+    });
+    var tExNames = Object.keys(exMap).sort(function (a, c) { return exMap[c].length - exMap[a].length || (a < c ? -1 : 1); });
+    var useE = ui.tMetric === "추정 1RM";
+    var rows = tExNames.map(function (n) {
+      var pts = exMap[n], m = meta(n, "", store.custom), sec = m.f === "sec";
+      var weighted = pts.some(function (p) { return p.topW > 0; });
+      var kind = weighted ? "kg" : sec ? "sec" : "reps";
+      var val = function (p) { return kind !== "kg" ? p.topR : useE ? p.e : p.topW; };
+      var unit = kind === "kg" ? "kg" : kind === "sec" ? "초" : "회";
+      var series = pts.slice(-10).map(val);
+      var latest = pts[pts.length - 1], latestV = val(latest);
+      var dir = "none", delta = 0, basis = "";
+      if (pts.length >= 2) {
+        var curP = pts.filter(function (p) { return inRange(p.date, tCurStart, today); });
+        var prevP = pts.filter(function (p) { return inRange(p.date, tPrevStart, tPrevFullEnd); });
+        if (curP.length && prevP.length) { delta = Math.max.apply(null, curP.map(val)) - Math.max.apply(null, prevP.map(val)); basis = tWeek ? "지난주 대비" : "지난달 대비"; }
+        else { delta = latestV - val(pts[pts.length - 2]); basis = "직전 기록 대비"; }
+        dir = delta > 0.05 ? "up" : delta < -0.05 ? "down" : "flat";
+      }
+      return { n: n, pts: pts, kind: kind, unit: unit, series: series, latest: latest, latestV: latestV, dir: dir, delta: delta, basis: basis,
+        fmtV: function (v) { return kind === "kg" ? nf(Math.round(v * 10) / 10) + "kg" : nf(v) + unit; },
+        fmtD: function (v) { return nf(Math.round(Math.abs(v) * 10) / 10) + unit; }, bw: m.f === "bw", sec: sec };
+    });
+    var eb = '<div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--subtle-border);padding-top:14px;margin-top:14px">';
+    eb += '<div class="row" style="justify-content:space-between"><span style="font-size:16px;font-weight:700">종목별 ' + (useE ? "추정 1RM" : "최대 중량") + "</span>" + seg(["최대중량", "추정 1RM"], ui.tMetric, "tmetric", "inline") + "</div>";
+    if (!rows.length) eb += '<div class="muted" style="padding:8px 0">기록이 쌓이면 종목별 무게 흐름을 보여드려요.</div>';
+    if (rows.length === 1 && rows[0].pts.length === 1) eb += '<div class="small">기록이 1회뿐이라 아직 변화를 비교할 수 없어요.</div>';
+    rows.forEach(function (r) {
+      var col = r.dir === "up" ? "var(--accent)" : r.dir === "down" ? "var(--warning)" : "var(--text3)";
+      var badgeCol = r.dir === "up" ? "var(--success)" : r.dir === "down" ? "var(--warning)" : "var(--text2)";
+      var badge = r.pts.length < 2 ? "첫 기록" : r.dir === "up" ? "↗ +" + r.fmtD(r.delta) : r.dir === "down" ? "↘ −" + r.fmtD(r.delta) : "→ 유지";
+      var open = ui.tOpen === r.n;
+      eb += '<div class="exrow"><button type="button"' + A({ "data-act": "topen", "data-v": r.n }) + '><span class="n">' + esc(r.n) + "</span>" + spark(r.series, r.dir === "none" ? "var(--text3)" : col) +
+        '<span class="val">' + esc(r.fmtV(r.latestV)) + '</span><span class="bdg" style="color:' + badgeCol + '">' + esc(badge) + "</span></button>";
+      if (open) {
+        var hist = r.pts.slice(-12);
+        var chartVals = hist.map(function (p) { return r.kind !== "kg" ? p.topR : p.topW; });
+        var eVals = hist.map(function (p) { return Math.round(p.e * 10) / 10; });
+        eb += '<div style="display:flex;flex-direction:column;gap:10px;padding:4px 2px 14px"><div class="small">' +
+          esc(r.pts.length < 2 ? "첫 기록이에요." : r.basis + " · 최근 " + shortD(r.latest.date)) +
+          (r.kind === "kg" && r.bw ? " · 맨몸 종목은 추가 무게 기준" : "") + (r.kind !== "kg" ? " · 무게 기록이 없어 " + (r.kind === "sec" ? "시간" : "횟수") + " 기준" : "") + "</div>";
+        if (hist.length >= 2) {
+          var ceil = Math.ceil(Math.max.apply(null, chartVals.concat(r.kind === "kg" ? eVals : [0])) * 1.1) || 1;
+          var fl = Math.max(0, Math.floor(Math.min.apply(null, chartVals) * 0.85));
+          var series = [{ label: r.kind === "kg" ? "최대 중량" : r.kind === "sec" ? "최대 시간" : "최대 횟수", color: "var(--accent)", values: chartVals, xlabels: sparseLabels(hist, function (p) { return shortD(p.date); }) }];
+          if (r.kind === "kg") series.push({ label: "추정 1RM", color: "var(--warning)", dashed: true, values: eVals });
+          eb += lineChart(series, fl, ceil, r.kind === "kg" ? "kg" : r.unit);
+        }
+        eb += "<div>" + r.pts.slice().reverse().slice(0, 8).map(function (p) {
+          return '<div class="lrow"><div><div class="t">' + p.date + " (" + dowOf(p.date) + ')</div><div class="d">' + esc(fmtSets(p.sets, r.bw || r.sec, r.sec)) + "</div></div>" +
+            (r.kind === "kg" && p.e ? '<div class="m">추정 1RM ' + nf(Math.round(p.e * 10) / 10) + "kg</div>" : "") + "</div>";
+        }).join("") + "</div></div>";
+      }
+      eb += "</div>";
+    });
+    eb += "</div>";
+    out += eb;
+  }
+
+  /* ---- 기록실 ---- */
+  if (tab === "기록실") {
+    out += sec("기록실", seg(["날짜별", "운동별", "주간", "내보내기"], ui.hTab, "htab", "sub"));
+    var sessions = store.sessions.slice().sort(sortDesc);
+    var isBw = function (name) { return meta(name, d.day, store.custom).f === "bw"; };
+    var isSec = function (name) { return meta(name, d.day, store.custom).f === "sec"; };
+    if (ui.hTab === "날짜별") {
+      if (!sessions.length) out += '<div class="callout">아직 저장된 세션이 없어요. 기록 탭에서 세트를 완료하고 저장하면 여기에 쌓여요.</div>';
+      sessions.slice(0, 40).forEach(function (s, idx) {
+        var open = ui.openHist[s.id] != null ? ui.openHist[s.id] : idx === 0;
+        var tg = sessionTagText(s);
+        var h = '<details class="hist"' + (open ? " open" : "") + A({ "data-hist": s.id }) + '><summary><span class="h">' + esc(s.date + " (" + dowOf(s.date) + ")" + (tg ? " · " + tg : "")) +
+          '</span><span class="c">' + sessSets(s) + "세트 · 볼륨 " + Math.round(sessVol(s)).toLocaleString("ko-KR") + "kg</span></summary><div style=\"margin-top:8px\">";
+        h += s.logs.map(function (l) {
+          var m = meta(l.ex, s.day, store.custom), bs = bestSet(l.sets);
+          return '<div class="lrow"><div><div class="t">' + esc(l.ex) + '</div><div class="d">' + esc(fmtSets(l.sets, m.f === "bw", m.f === "sec")) + "</div></div>" + (bs.e ? '<div class="m">추정 1RM ' + nf(bs.e) + "kg</div>" : "") + "</div>";
+        }).join("");
+        h += '<div class="row" style="margin-top:10px">' + btn("수정", "edit", "soft", { v: s.id, style: "flex:1 1 90px;min-height:46px" }) +
+          (ui.confirmDel === s.id ? "" : btn("삭제", "askdel", "soft", { v: s.id, style: "flex:1 1 90px;min-height:46px" })) +
+          btn(ui.openMd === s.id ? "기록 닫기" : "기록 복사", "openmd", "quiet", { v: s.id, style: "min-height:46px" }) +
+          (syncConfigured() ? btn("Wiki 보내기", "syncsend", "quiet", { v: s.date, style: "min-height:46px" }) : "") + "</div>";
+        if (ui.confirmDel === s.id) h += '<div style="margin-top:8px">' + confirmBox("정말 삭제할까요?", "delok", "delcancel", s.id) + "</div>";
+        if (ui.openMd === s.id) h += '<div style="margin-top:10px">' + mdCopy(sessionMd(s, store.custom, store.bw), s.date + ".md", "오늘 기록 복사", "h-" + s.id) + "</div>";
+        if (s.memo) h += '<div class="muted" style="margin-top:8px;white-space:pre-wrap">메모: ' + esc(s.memo) + "</div>";
+        out += h + "</div></details>";
+      });
+    }
+    if (ui.hTab === "운동별") {
+      var cnt = {}, exNames = [];
+      store.sessions.forEach(function (s) { s.logs.forEach(function (l) { cnt[l.ex] = (cnt[l.ex] || 0) + 1; }); });
+      Object.keys(cnt).sort(function (a, b2) { return cnt[b2] - cnt[a]; }).forEach(function (k) { exNames.push(k); });
+      var curEx = exNames.indexOf(ui.selEx) >= 0 ? ui.selEx : exNames[0] || "";
+      if (!exNames.length) out += '<div class="callout">저장된 운동이 아직 없어요.</div>';
+      else {
+        out += sec("운동별 기록", '<div class="row"><label class="muted" for="exsel">운동</label><select class="sel" id="exsel" data-in="selEx">' + exNames.map(function (n) { return "<option" + (n === curEx ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "</select></div>");
+        var exHist = store.sessions.filter(function (s) { return s.logs.some(function (l) { return l.ex === curEx; }); }).sort(sortAsc);
+        var exPts = exHist.map(function (s) {
+          var l = s.logs.find(function (x) { return x.ex === curEx; });
+          return { s: s, l: l, topW: Math.max.apply(null, l.sets.map(function (x) { return x.w; })), topR: Math.max.apply(null, l.sets.map(function (x) { return x.r; })), e: bestSet(l.sets).e };
+        });
+        var useW = exPts.some(function (p) { return p.topW > 0; });
+        var exBest = exPts.reduce(function (a, b3) { return useW ? (b3.e > a.e ? b3 : a) : b3.topR > a.topR ? b3 : a; }, exPts[0]);
+        var body = "";
+        if (exPts.length >= 2) {
+          var ceil2 = Math.ceil(Math.max.apply(null, exPts.map(function (p) { return useW ? Math.max(p.topW, p.e) : p.topR; })) / 5) * 5 + 5;
+          var fl2 = Math.max(0, Math.floor(Math.min.apply(null, exPts.map(function (p) { return useW ? p.topW : p.topR; })) * 0.8 / 5) * 5);
+          var series2 = [{ label: useW ? "최고 무게" : "최다 횟수", color: "var(--accent)", values: exPts.map(function (p) { return useW ? p.topW : p.topR; }), xlabels: sparseLabels(exPts, function (p) { return shortD(p.s.date); }) }];
+          if (useW) series2.push({ label: "추정 1RM", color: "var(--warning)", dashed: true, values: exPts.map(function (p) { return Math.round(p.e * 10) / 10; }) });
+          body += lineChart(series2, fl2, ceil2, useW ? "kg" : "회");
+        }
+        var bb2 = bestSet(exBest.l.sets);
+        body += '<div class="props" style="margin-top:10px"><div class="k">최고 세트</div><div class="v">' + esc(wPart(bb2.set.w, isBw(curEx)) + "×" + nf(bb2.set.r) + (isSec(curEx) ? "초" : "") + " (" + shortD(exBest.s.date) + ")") + "</div>" +
+          (useW ? '<div class="k">추정 1RM (Epley)</div><div class="v">' + nf(Math.round(exBest.e * 10) / 10) + "kg</div>" : "") +
+          '<div class="k">기록한 날</div><div class="v">' + exPts.length + "회</div></div>";
+        body += '<div style="margin-top:10px">' + exPts.slice().reverse().slice(0, 10).map(function (p) { return '<div class="lrow"><div class="t">' + p.s.date + " (" + dowOf(p.s.date) + ')</div><div class="d">' + esc(fmtSets(p.l.sets, isBw(curEx), isSec(curEx))) + "</div></div>"; }).join("") + "</div>";
+        out += sec(curEx + " 추이", body);
+      }
+    }
+    if (ui.hTab === "주간") {
+      var thisWk = weekStart(today), weeks = [];
+      for (var wi = 7; wi >= 0; wi--) {
+        var wa = addDays(thisWk, -7 * wi), wb0 = addDays(wa, 6);
+        var ss = store.sessions.filter(function (s) { return s.date >= wa && s.date <= wb0; });
+        weeks.push({ label: shortD(wa), sets: ss.reduce(function (x, s) { return x + sessSets(s); }, 0), vol: ss.reduce(function (x, s) { return x + sessVol(s); }, 0), n: ss.length });
+      }
+      var wkNow = weeks[weeks.length - 1];
+      var wkSessions = store.sessions.filter(function (s) { return s.date >= thisWk && s.date <= addDays(thisWk, 6); });
+      var wkByEx = {};
+      wkSessions.forEach(function (s) { s.logs.forEach(function (l) {
+        var e = wkByEx[l.ex] || { sets: 0, vol: 0, top: "" };
+        e.sets += l.sets.length; if (l.ex !== "데드행") e.vol += l.sets.reduce(function (a, x) { return a + x.w * x.r; }, 0);
+        var bs = bestSet(l.sets).set; e.top = wPart(bs.w, isBw(l.ex)) + "×" + nf(bs.r) + (isSec(l.ex) ? "초" : "");
+        wkByEx[l.ex] = e;
+      }); });
+      out += sec("주간 세트 수 (최근 8주)", columns(weeks.map(function (w, i) { return { label: w.label, value: w.sets, display: String(w.sets), emphasis: i === weeks.length - 1 }; })));
+      out += sec("주간 볼륨 (kg×횟수)", columns(weeks.map(function (w, i) { return { label: w.label, value: Math.round(w.vol), display: w.vol >= 1000 ? Math.round(w.vol / 100) / 10 + "t" : String(Math.round(w.vol)), emphasis: i === weeks.length - 1 }; })));
+      var wbb = '<div class="props"><div class="k">운동한 날</div><div class="v">' + wkNow.n + '회</div><div class="k">총 세트</div><div class="v">' + wkNow.sets + '세트</div><div class="k">총 볼륨</div><div class="v">' + Math.round(wkNow.vol).toLocaleString("ko-KR") + "kg</div></div>";
+      var ks = Object.keys(wkByEx);
+      if (ks.length) wbb += '<table style="margin-top:10px"><thead><tr><th>운동</th><th>세트</th><th>볼륨(kg)</th><th>최고 세트</th></tr></thead><tbody>' + ks.map(function (k) { return "<tr><td>" + esc(k) + "</td><td>" + wkByEx[k].sets + "</td><td>" + Math.round(wkByEx[k].vol).toLocaleString("ko-KR") + "</td><td>" + esc(wkByEx[k].top) + "</td></tr>"; }).join("") + "</tbody></table>";
+      wbb += '<div class="muted" style="margin-top:8px">맨몸 운동은 추가 무게만 볼륨에 들어가요. 월요일~일요일 기준이에요.</div>';
+      out += sec("이번 주", wbb);
+    }
+    if (ui.hTab === "내보내기") {
+      var rangeFrom = ui.range === "최근 7일" ? addDays(today, -6) : ui.range === "최근 30일" ? addDays(today, -29) : "0000-00-00";
+      var rangeSessions = store.sessions.filter(function (s) { return s.date >= rangeFrom; }).sort(sortAsc);
+      var xb = '<div class="stack"><div class="row g6">' + ["최근 7일", "최근 30일", "전체"].map(function (v) { return btn(v, "range", ui.range === v ? "on" : "soft", { v: v, style: "min-width:88px" }); }).join("") + "</div>";
+      if (rangeSessions.length) xb += mdCopy(rangeSessions.map(function (s) { return sessionMd(s, store.custom, store.bw); }).join("\n"), rangeSessions.length === 1 ? rangeSessions[0].date + ".md" : rangeSessions[0].date + " ~ " + rangeSessions[rangeSessions.length - 1].date + ".md", "기간 기록 복사 (" + rangeSessions.length + "개 세션)", "range");
+      else xb += '<div class="muted">이 기간에 저장된 세션이 없어요.</div>';
+      xb += '<div class="muted">날짜별로 파일 하나씩(YYYY-MM-DD.md) 저장하면 정리하기 좋아요. 같은 날짜에 세션이 여러 개면 한 파일에 이어 붙이면 돼요.</div></div>';
+      out += sec("기간 기록 복사 (마크다운)", xb);
+    }
+  }
+
+  /* ---- 몸무게 ---- */
+  if (tab === "몸무게") {
+    var bwSorted = store.bw.slice().sort(function (a, b4) { return a.date < b4.date ? -1 : 1; });
+    var bwFirst = bwSorted[0], bwLast = bwSorted[bwSorted.length - 1];
+    var bwDays = bwFirst && bwLast ? Math.round((parseD(bwLast.date).getTime() - parseD(bwFirst.date).getTime()) / 86400000) : 0;
+    var bwDelta = bwFirst && bwLast ? bwLast.kg - bwFirst.kg : 0;
+    var perMonth = bwSorted.length >= 2 && bwDays >= 14 ? (bwDelta / bwDays) * 30 : null;
+    out += sec("체중 기록", '<div class="stack"><div class="row">' + stepper(ui.bwIn, "오늘 체중 (kg)", "bwin") + "</div>" + btn("체중 저장 " + nf(ui.bwIn) + "kg", "savebw", "primary", { big: true }) + "</div>");
+    if (bwSorted.length >= 2) {
+      var last30 = bwSorted.slice(-30);
+      out += sec("체중 추이", lineChart([{ label: "체중", color: "var(--accent)", values: last30.map(function (b5) { return b5.kg; }), xlabels: sparseLabels(last30, function (b5) { return shortD(b5.date); }) }],
+        Math.floor(Math.min.apply(null, last30.map(function (b5) { return b5.kg; })) - 1), Math.ceil(Math.max.apply(null, last30.map(function (b5) { return b5.kg; })) + 1), "kg"));
+    }
+    if (bwLast) {
+      var pbb = '<div class="props"><div class="k">최근 체중</div><div class="v">' + nf(bwLast.kg) + "kg (" + shortD(bwLast.date) + ")</div>" +
+        (bwSorted.length >= 2 ? '<div class="k">첫 기록 대비</div><div class="v">' + (bwDelta >= 0 ? "+" : "") + nf(Math.round(bwDelta * 10) / 10) + "kg (" + bwDays + "일)</div>" : "") +
+        (perMonth !== null ? '<div class="k">한 달 환산</div><div class="v">' + (perMonth >= 0 ? "+" : "") + nf(Math.round(perMonth * 10) / 10) + "kg</div>" : "") + "</div>";
+      if (bwSorted.length >= 2 && perMonth === null) pbb += '<div class="muted" style="margin-top:8px">2주 이상 기록이 쌓이면 한 달 환산 변화량을 계산해 줘요. 아침 공복에 같은 조건으로 재는 게 좋아요.</div>';
+      pbb += '<table style="margin-top:10px"><thead><tr><th>날짜</th><th>체중</th><th></th></tr></thead><tbody>' + bwSorted.slice().reverse().slice(0, 7).map(function (b5) {
+        return "<tr><td>" + esc(b5.date) + "</td><td>" + nf(b5.kg) + 'kg</td><td><button type="button" class="btn quiet"' + A({ "data-act": "delbw", "data-v": b5.date }) + ">삭제</button></td></tr>";
+      }).join("") + "</tbody></table>";
+      out += sec("체중 변화", pbb);
+    }
+  }
+
+  /* ---- 계획 ---- */
+  if (tab === "주간 계획") {
+    var pDay = ui.planDay;
+    var pd = plan[pDay] || defaultPlan()[pDay];
+    var tgt = ui.planTarget === pDay ? WEEK.filter(function (k) { return k !== pDay; })[0] : ui.planTarget;
+    var pb2 = '<div class="stack"><div class="row g6">' + WEEK.map(function (k) {
+      return '<button type="button" class="daybtn' + (pDay === k ? " on" : "") + '"' + A({ "data-act": "planday", "data-v": k, "aria-label": k + "요일" }) + ">" + k + "</button>";
+    }).join("") + "</div>";
+    pb2 += '<div><div class="lbl">' + pDay + '요일 부위 태그 (여러 개 선택 가능)</div><div class="row g6">' + TAGS.map(function (tg) { return btn(tg, "tag", pd.tags.indexOf(tg) >= 0 ? "on" : "soft", { v: tg }); }).join("") + "</div></div></div>";
+    out += sec("주간 계획", pb2);
+
+    var lb = '<div class="stack">';
+    if (!pd.items.length) lb += '<div class="muted">이 요일에 등록된 운동이 없어요. 아래에서 추가해 주세요.</div>';
+    pd.items.forEach(function (it, i) {
+      lb += '<div class="pitem"><div class="n">' + (i + 1) + ". " + esc(it.n) + '</div><div style="display:flex;align-items:center;gap:4px"><span class="small">목표</span>' +
+        '<input class="inp"' + A({ value: it.t, placeholder: "4×5-7", "data-in": "planT", "data-i": i, style: "height:46px;width:96px;font-size:15px;text-align:center;padding:0 6px" }) + "></div>" +
+        '<button type="button" class="ib"' + A({ "data-act": "up", "data-i": i, disabled: i === 0, "aria-label": it.n + " 위로" }) + ">↑</button>" +
+        '<button type="button" class="ib"' + A({ "data-act": "down", "data-i": i, disabled: i === pd.items.length - 1, "aria-label": it.n + " 아래로" }) + ">↓</button>" +
+        '<button type="button" class="ib"' + A({ "data-act": "rmplan", "data-i": i, "aria-label": it.n + " 빼기" }) + ">✕</button></div>";
+    });
+    lb += btn(ui.planPicker ? "운동 추가 닫기 ▲" : "+ 운동 추가 ▼", "planpicker", "soft");
+    if (ui.planPicker) {
+      var notIn = function (n) { return !pd.items.some(function (x) { return x.n === n; }); };
+      lb += '<div class="stack">';
+      var sf = starred.filter(notIn);
+      if (sf.length) lb += '<div><div class="lbl">★ 즐겨찾기</div><div class="row g6">' + sf.map(function (n) { return chip(n, undefined, "addplan"); }).join("") + "</div></div>";
+      lb += '<div><div class="lbl">전체 운동</div><div class="row g6">' + allNames.filter(notIn).map(function (n) { return chip(n, undefined, "addplan"); }).join("") + "</div></div>";
+      lb += '<div><div class="lbl">새 운동 이름으로 추가</div><div class="row"><input class="inp"' + A({ value: ui.planNew, placeholder: "운동 이름", "data-in": "planNew", style: "flex:1 1 160px;min-width:0" }) + ">" +
+        btn(ui.newBw ? "맨몸 운동 ✓" : "맨몸 운동", "newbw", ui.newBw ? "on" : "soft") + btn("추가", "planaddnew", "primary", { disabled: !ui.planNew.trim() }) + "</div></div></div>";
+    }
+    lb += "</div>";
+    out += sec(pDay + "요일 운동 (" + pd.items.length + "개)", lb);
+
+    var cb = '<div class="stack"><div class="muted">' + pDay + "요일 계획(태그·운동)을 다른 요일로 복사하거나, 다른 요일과 서로 바꿔요.</div>";
+    cb += '<div class="row"><label class="muted" for="ptgt">대상 요일</label><select class="sel" id="ptgt" data-in="planTarget">' + WEEK.filter(function (k) { return k !== pDay; }).map(function (k) { return '<option value="' + k + '"' + (k === tgt ? " selected" : "") + ">" + k + "요일</option>"; }).join("") + "</select></div>";
+    cb += '<div class="row">' + btn(pDay + " → " + tgt + " 복사", "plancopy", "soft", { big: true, style: "flex:1 1 140px;width:auto" }) + btn(pDay + " ↔ " + tgt + " 바꾸기", "planswap", "soft", { big: true, style: "flex:1 1 140px;width:auto" }) + "</div>";
+    cb += btn(ui.confirmReset ? "정말 기본 계획으로 되돌리기" : "기본값으로 되돌리기", "planreset", "quiet");
+    cb += '<div class="muted">바꾼 계획은 바로 저장되고, 새로 저장하는 기록의 내보내기 routine 값에는 그날 부위 태그가 들어가요. 이미 저장한 기록은 바뀌지 않아요.</div></div>';
+    out += sec("요일 간 복사 · 바꾸기", cb);
+  }
+
+  /* ---- 백업 ---- */
+  if (tab === "백업") {
+    var exportText = JSON.stringify({ sessions: store.sessions, custom: store.custom, bw: store.bw, step: store.step, favs: store.favs, plan: store.plan });
+    var kb = "<p class=\"muted\">" + (persist ? "기록은 이 기기의 이 브라우저에 자동 저장돼요. 다른 기기나 브라우저와는 공유되지 않고, 브라우저 데이터를 지우면 사라져요." : "지금 환경에서는 자동 저장을 쓸 수 없어요. 아래 백업 코드를 자주 복사해 두세요.") + "</p>";
+    kb += '<div class="stack"><div class="muted">백업 코드 (세션 ' + store.sessions.length + "개 · 체중 " + store.bw.length + '개)</div>' +
+      '<textarea class="mono" id="exportTa" readonly rows="5">' + esc(exportText) + "</textarea>" +
+      btn("백업 코드 복사", "copyexport", "primary", { big: true }) +
+      '<button type="button" class="btn" data-act="download">백업 파일(.json) 내려받기</button>' +
+      '<div class="muted">백업 코드로 복원하기 (현재 기록을 덮어써요)</div>' +
+      '<textarea class="mono" rows="4" placeholder="여기에 백업 코드를 붙여넣기" data-in="importText">' + esc(ui.importText) + "</textarea>" +
+      btn("불러오기", "import", "soft", { big: true, disabled: !ui.importText.trim() }) + "</div>";
+    out += sec("저장 방식과 백업", kb);
+  }
+
+  /* ---- 연동 ---- */
+  if (tab === "연동") {
+    var dates = [];
+    store.sessions.forEach(function (s) { if (dates.indexOf(s.date) < 0) dates.push(s.date); });
+    dates.sort().reverse();
+    var yb = '<div class="stack">' +
+      '<p class="muted" style="margin:0">기록 탭에서 저장·수정·삭제하면 그날의 기록 전체(YYYY-MM-DD.md)를 Victor Wiki 000_Inbox로 보낼 수 있어요. 설정은 이 기기의 이 브라우저에만 저장되고, 백업 코드에는 포함되지 않아요.</p>' +
+      '<label class="muted" for="syncUrl">웹훅 URL</label>' +
+      '<input class="inp" id="syncUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec"' + A({ value: sync.url, "data-in": "syncUrl" }) + ">" +
+      (sync.url && !syncUrlOk(sync.url) ? '<div class="small" style="color:var(--danger)">https:// 로 시작하는 주소를 입력해 주세요.</div>' : "") +
+      '<label class="muted" for="syncToken">인증 토큰 (선택)</label>' +
+      '<input class="inp" id="syncToken" type="password" autocomplete="off" placeholder="Apps Script에 설정한 토큰"' + A({ value: sync.token, "data-in": "syncToken" }) + ">" +
+      '<label class="synctoggle"><input type="checkbox"' + (sync.auto ? " checked" : "") + (syncConfigured() ? "" : " disabled") + ' data-in="syncAuto"> 저장 시 자동 전송' + (syncConfigured() ? "" : ' <span class="small">(웹훅 URL을 먼저 입력하세요)</span>') + "</label>" +
+      syncStatusHtml() +
+      '<div class="row">' + btn("연결 테스트", "synctest", "soft", { disabled: !syncConfigured(), style: "flex:1 1 120px" }) +
+      btn(sync.pending.length ? "대기 중 " + sync.pending.length + "건 다시 보내기" : "최근 기록 지금 보내기", "syncnow", "primary", { disabled: !syncConfigured() || (!dates.length && !sync.pending.length), style: "flex:1 1 140px" }) + "</div>" +
+      (dates.length ? btn("저장된 모든 날짜 보내기 (" + dates.length + "일)", "syncall", "soft", { disabled: !syncConfigured(), big: true }) : "") +
+      (sync.url || sync.token ? btn("연동 설정 지우기", "syncclear", "quiet", {}) : "") +
+      "</div>";
+    out += sec("Victor Wiki (000_Inbox) 자동 저장", yb);
+  }
+
+  // 포커스/커서 보존
+  var ae = document.activeElement, fid = null, ss = null, se = null;
+  if (ae && ae.getAttribute && (ae.getAttribute("data-in") || ae.id)) {
+    fid = ae.id ? { id: ae.id } : { sel: '[data-in="' + ae.getAttribute("data-in") + '"]' + (ae.getAttribute("data-i") != null ? '[data-i="' + ae.getAttribute("data-i") + '"]' : "") };
+    try { ss = ae.selectionStart; se = ae.selectionEnd; } catch (e) {}
+  }
+  document.getElementById("app").innerHTML = out;
+  document.getElementById("float").innerHTML = floatHtml;
+  document.getElementById("wrap").className = "wrap" + (tab === "기록" && ui.picker ? " picking" : "");
+  if (fid) {
+    var el = fid.id ? document.getElementById(fid.id) : document.querySelector(fid.sel);
+    if (el && document.activeElement !== el) {
+      el.focus({ preventScroll: true });
+      try { if (ss != null && el.tagName !== "SELECT" && el.type !== "date") el.setSelectionRange(ss, se); } catch (e) {}
+    }
+  }
+}
+function commit() { save(); render(); }
+
+/* ---------- 이벤트 ---------- */
+document.addEventListener("click", function (ev) {
+  var t = ev.target.closest("[data-act]");
+  if (!t || t.disabled) return;
+  var act = t.getAttribute("data-act"), v = t.getAttribute("data-v");
+  var i = Number(t.getAttribute("data-i")), j = Number(t.getAttribute("data-j"));
+  var d = draft();
+  switch (act) {
+    case "syncsend": sendDate(v, "manual").then(function (r) { if (r && r.msg) flash(r.msg); render(); }); return;
+    case "synctest": {
+      flash("연결 테스트 중…");
+      postSync({ type: "workout-log", action: "ping", token: sync.token || "" }).then(function (j) {
+        if (j && j.ok) { setSyncLast("ok", "연결 테스트 성공"); flash("연결 테스트 성공 · Victor Wiki 연동이 준비됐어요."); }
+        else { setSyncLast("err", "연결 테스트 실패 · " + syncErrMsg(j && j.error)); flash("연결 테스트 실패 · " + syncErrMsg(j && j.error)); }
+        render();
+      }).catch(function () { setSyncLast("err", "연결 테스트 실패 · 네트워크 또는 URL을 확인해 주세요"); flash("연결 테스트 실패 · 네트워크 또는 URL을 확인해 주세요"); render(); });
+      return;
+    }
+    case "syncnow": {
+      if (sync.pending.length) { flushPending(false); return; }
+      var ds = store.sessions.map(function (s) { return s.date; }).sort();
+      if (!ds.length) { flash("보낼 기록이 없어요."); return; }
+      sendDate(ds[ds.length - 1], "manual").then(function (r) { if (r && r.msg) flash(r.msg); render(); });
+      return;
+    }
+    case "syncall": {
+      var all = [];
+      store.sessions.forEach(function (s) { if (all.indexOf(s.date) < 0) all.push(s.date); });
+      sync.pending.forEach(function (x) { if (all.indexOf(x) < 0) all.push(x); });
+      all.sort();
+      if (!all.length) { flash("보낼 기록이 없어요."); return; }
+      flash("Victor Wiki로 " + all.length + "일 보내는 중…");
+      var okN = 0, ch = Promise.resolve();
+      all.forEach(function (dt) { ch = ch.then(function () { return sendDate(dt, "manual-all").then(function (r) { if (r && r.ok) okN++; }); }); });
+      ch.then(function () { flash("Victor Wiki 전송: " + okN + "/" + all.length + "일 완료"); render(); });
+      return;
+    }
+    case "syncclear": sync = { url: "", token: "", auto: false, pending: [], last: null }; saveSync(); flash("연동 설정을 지웠어요."); render(); return;
+    case "nav": ui.tab = v === "더보기" ? ui.moreTab : v; ui.picker = false; ui.confirmDel = ""; ui.confirmReset = false; render(); window.scrollTo(0, 0); return;
+    case "moretab": ui.moreTab = v; ui.tab = v; render(); return;
+    case "htab": ui.hTab = v; ui.confirmDel = ""; render(); return;
+    case "dateopen": ui.dateOpen = !ui.dateOpen; render(); return;
+    case "moreopen": ui.moreOpen = !ui.moreOpen; ui.menuDel = false; render(); return;
+    case "memoopen": ui.memoOpen = true; render(); var mt = document.querySelector('textarea[data-in="memo"]'); if (mt) mt.focus(); return;
+    case "pickeropen": ui.picker = true; ui.query = ""; ui.editCustom = ""; ui.delCustom = ""; render(); window.scrollTo(0, 0); return;
+    case "pickerclose": ui.picker = false; ui.query = ""; render(); return;
+    case "pick": addEx(v); ui.picker = false; ui.query = ""; render(); return;
+    case "picknew": {
+      var n = ui.query.trim(); if (!n) return;
+      if (!store.custom.some(function (c) { return c.n === n; }) && !isPreset(n)) store.custom = store.custom.concat([{ n: n, bw: false }]);
+      ui.picker = false; ui.query = "";
+      addEx(n); return;
+    }
+    case "editcustom": ui.editCustom = v; ui.editName = v; ui.delCustom = ""; render(); var en = document.getElementById("editname"); if (en) { en.focus(); en.select(); } return;
+    case "renok": renameCustom(v, ui.editName); return;
+    case "rencancel": ui.editCustom = ""; render(); return;
+    case "askdelcustom": ui.delCustom = v; ui.editCustom = ""; render(); return;
+    case "delcustom": deleteCustom(v); return;
+    case "delcustomcancel": ui.delCustom = ""; render(); return;
+    case "done": { var s4 = d.logs[i] && d.logs[i].sets[j]; if (!s4) return; patchSet(i, j, { done: !s4.done }); commit(); return; }
+    case "delset": delSet(i, j); return;
+    case "delex": delEx(i); return;
+    case "addset": addSet(i); return;
+    case "save": saveSession(); return;
+    case "clear": upd(function (x) { x.logs = []; x.editId = null; x.memo = ""; return x; }); ui.moreOpen = false; ui.memoOpen = false; commit(); return;
+    case "canceledit": cancelEdit(); return;
+    case "menudel": ui.menuDel = true; render(); return;
+    case "menudelcancel": ui.menuDel = false; render(); return;
+    case "menudelok": if (d.editId) { deleteSession(d.editId); flash("기록을 삭제했어요."); } return;
+    case "edit": startEdit(v); return;
+    case "askdel": ui.confirmDel = v; render(); return;
+    case "delcancel": ui.confirmDel = ""; render(); return;
+    case "delok": deleteSession(v); flash("기록을 삭제했어요."); return;
+    case "copymd": {
+      var key = v, ta = document.getElementById("md-" + key);
+      copyText(ta.value, ta, function () { ui.mdStatus[key] = "ok"; render(); }, function () { ui.mdStatus[key] = "fail"; render(); });
+      return;
+    }
+    case "openmd": ui.openMd = ui.openMd === v ? "" : v; render(); return;
+    case "range": ui.range = v; render(); return;
+    case "tperiod": ui.tPeriod = v; ui.tBarSel = -1; render(); return;
+    case "tmetric": ui.tMetric = v; render(); return;
+    case "tbar": ui.tBarSel = ui.tBarSel === i ? -1 : i; render(); return;
+    case "topen": ui.tOpen = ui.tOpen === v ? "" : v; render(); return;
+    case "bw-": ui.bwIn = Math.max(0, Math.round((ui.bwIn - 0.1) * 10) / 10); render(); return;
+    case "bw+": ui.bwIn = Math.round((ui.bwIn + 0.1) * 10) / 10; render(); return;
+    case "savebw": { var dt = todayStr(), kg = Math.round(ui.bwIn * 10) / 10; store.bw = store.bw.filter(function (x) { return x.date !== dt; }).concat([{ date: dt, kg: kg }]); commit(); flash("체중을 저장했어요."); return; }
+    case "delbw": store.bw = store.bw.filter(function (x) { return x.date !== v; }); commit(); return;
+    case "planday": ui.planDay = v; ui.confirmReset = false; render(); return;
+    case "tag": setPD(function (x) { x.tags = x.tags.indexOf(v) >= 0 ? x.tags.filter(function (y) { return y !== v; }) : x.tags.concat([v]); return x; }); commit(); return;
+    case "up": case "down": setPD(function (x) { var a = x.items.slice(), k = i + (act === "up" ? -1 : 1); if (k < 0 || k >= a.length) return x; var tmp = a[i]; a[i] = a[k]; a[k] = tmp; x.items = a; return x; }); commit(); return;
+    case "rmplan": setPD(function (x) { x.items = x.items.filter(function (_, k) { return k !== i; }); return x; }); commit(); return;
+    case "planpicker": ui.planPicker = !ui.planPicker; render(); return;
+    case "newbw": ui.newBw = !ui.newBw; render(); return;
+    case "addplan": { var k0 = ui.planDay; setPD(function (x) { if (x.items.some(function (q) { return q.n === v; })) return x; x.items = x.items.concat([{ n: v, t: meta(v, k0, store.custom).t }]); return x; }); commit(); return; }
+    case "planaddnew": {
+      var n2 = ui.planNew.trim(); if (!n2) return;
+      if (!store.custom.some(function (c) { return c.n === n2; }) && !isPreset(n2)) store.custom = store.custom.concat([{ n: n2, bw: ui.newBw }]);
+      var k1 = ui.planDay;
+      setPD(function (x) { if (x.items.some(function (q) { return q.n === n2; })) return x; x.items = x.items.concat([{ n: n2, t: meta(n2, k1, store.custom).t }]); return x; });
+      ui.planNew = ""; commit(); return;
+    }
+    case "plancopy": case "planswap": {
+      var pd0 = ui.planDay, tg = ui.planTarget === pd0 ? WEEK.filter(function (k) { return k !== pd0; })[0] : ui.planTarget;
+      if (act === "plancopy") { store.plan[tg] = cloneDay(store.plan[pd0]); flash(tg + "요일에 복사했어요."); }
+      else { var tmp = cloneDay(store.plan[tg]); store.plan[tg] = cloneDay(store.plan[pd0]); store.plan[pd0] = tmp; flash("두 요일을 바꿨어요."); }
+      commit(); return;
+    }
+    case "planreset":
+      if (ui.confirmReset) { store.plan = defaultPlan(); ui.confirmReset = false; commit(); flash("기본 계획으로 되돌렸어요."); } else { ui.confirmReset = true; render(); }
+      return;
+    case "copyexport": { var ta2 = document.getElementById("exportTa"); copyText(ta2.value, ta2, function () { flash("복사했어요. 메모 앱 등에 붙여넣어 보관하세요."); }, function () { flash("텍스트 상자를 길게 눌러 직접 복사해 주세요."); }); return; }
+    case "download": {
+      try {
+        var txt = document.getElementById("exportTa").value;
+        var blob = new Blob([txt], { type: "application/json" });
+        var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "workout-log-backup-" + todayStr() + ".json";
+        document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      } catch (e) { flash("이 브라우저에서는 파일 내려받기가 안 돼요. 백업 코드를 복사해 주세요."); }
+      return;
+    }
+    case "import": {
+      try {
+        var st = normalize(JSON.parse(ui.importText));
+        if (!st) { flash("백업 코드 형식이 맞지 않아요."); return; }
+        st.draft = store.draft; st.stash = store.stash; store = st; ui.importText = "";
+        if (store.bw.length) ui.bwIn = store.bw.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0].kg;
+        commit(); flash("불러왔어요: 세션 " + st.sessions.length + "개");
+      } catch (e) { flash("백업 코드를 읽을 수 없어요."); }
+      return;
+    }
+  }
+});
+
+document.addEventListener("input", function (ev) {
+  var el = ev.target, f = el.getAttribute && el.getAttribute("data-in");
+  if (!f) return;
+  var i = Number(el.getAttribute("data-i"));
+  var d = draft();
+  if (f === "w" || f === "r") {
+    var si = Number(el.getAttribute("data-j"));
+    var val = parseFloat(el.value.replace(",", "."));
+    if (isFinite(val) && val >= 0 && d.logs[i] && d.logs[i].sets[si]) { var x = {}; x[f] = val; patchSet(i, si, x); save(); }
+    return;
+  }
+  if (f === "bw") { var bv = parseFloat(el.value.replace(",", ".")); if (isFinite(bv) && bv >= 0) ui.bwIn = bv; return; }
+  if (f === "memo") { upd(function (x) { x.memo = el.value; return x; }); save(); return; }
+  if (f === "query") { ui.query = el.value; render(); return; }
+  if (f === "editName") { ui.editName = el.value; return; }
+  if (f === "planNew") { ui.planNew = el.value; var b2 = document.querySelector('[data-act="planaddnew"]'); if (b2) b2.disabled = !ui.planNew.trim(); return; }
+  if (f === "importText") { ui.importText = el.value; var b3 = document.querySelector('[data-act="import"]'); if (b3) b3.disabled = !ui.importText.trim(); return; }
+  if (f === "syncUrl") { sync.url = el.value.trim(); if (!syncConfigured()) sync.auto = false; saveSync(); return; }
+  if (f === "syncToken") { sync.token = el.value; saveSync(); return; }
+  if (f === "planT") { var tv = el.value; setPD(function (x) { x.items = x.items.map(function (q, k) { return k === i ? { n: q.n, t: tv } : q; }); return x; }); save(); return; }
+});
+document.addEventListener("keydown", function (ev) {
+  var el = ev.target;
+  if (ev.key === "Enter" && el.getAttribute && el.getAttribute("data-in") === "editName" && ui.editCustom) { ev.preventDefault(); renameCustom(ui.editCustom, ui.editName); }
+});
+document.addEventListener("change", function (ev) {
+  var el = ev.target, f = el.getAttribute && el.getAttribute("data-in");
+  if (f === "date") { if (el.value) { var v = el.value; upd(function (x) { x.date = v; if (!x.editId) x.day = dowOf(v); return x; }); commit(); } return; }
+  if (f === "selEx") { ui.selEx = el.value; render(); return; }
+  if (f === "planTarget") { ui.planTarget = el.value; render(); return; }
+  if (f === "syncAuto") { sync.auto = !!el.checked && syncConfigured(); saveSync(); render(); return; }
+  if (f === "planT") { render(); return; }
+});
+document.addEventListener("focusout", function (ev) {
+  var el = ev.target, f = el.getAttribute && el.getAttribute("data-in");
+  if (f === "syncUrl") { sync.url = el.value.trim(); if (!syncConfigured()) sync.auto = false; saveSync(); render(); return; }
+  if (f === "w" || f === "r" || f === "bw") setTimeout(function () { var a = document.activeElement; if (!a || a === document.body || !(a.matches && a.matches("input,textarea"))) render(); }, 0);
+});
+document.addEventListener("focusin", function (ev) {
+  var el = ev.target;
+  if (el.tagName === "INPUT" && el.getAttribute("inputmode") === "decimal") { try { el.select(); } catch (e) {} }
+  if (el.tagName === "TEXTAREA" && el.readOnly) { try { el.select(); } catch (e) {} }
+});
+document.addEventListener("toggle", function (ev) {
+  var el = ev.target;
+  if (el.tagName === "DETAILS" && el.hasAttribute("data-hist")) ui.openHist[el.getAttribute("data-hist")] = el.open;
+}, true);
+
+load();
+loadSync();
+save();
+render();
+window.addEventListener("online", function () { flushPending(false); });
+setTimeout(function () { flushPending(true); }, 1500);
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+}
+window.__workoutLog = { getStore: function () { return store; }, key: KEY, syncKey: SYNC_KEY };
+})();
+</script>
+</body>
+</html>
