@@ -718,6 +718,48 @@ function stepper(value, caption, id) {
 }
 
 /* ---------- 렌더 ---------- */
+var composing = false, renderPending = false;
+function pickerParts() {
+  var d = draft();
+  var logCount = {};
+  store.sessions.forEach(function (s) { s.logs.forEach(function (l) { logCount[l.ex] = (logCount[l.ex] || 0) + 1; }); });
+  var allNames = allNamesOf();
+  var byFreq = function (a, b) { return (logCount[b] || 0) - (logCount[a] || 0) || allNames.indexOf(a) - allNames.indexOf(b); };
+  var subOf = function (n) { var m = meta(n, d.day, store.custom, store.plan); return m.t ? m.t : m.f === "bw" ? "맨몸" : undefined; };
+  var q = ui.query.trim();
+  var pickerAll = allNames.slice().sort(byFreq).map(function (n) { return { n: n, c: logCount[n] || 0 }; });
+  var pickerList = q ? pickerAll.filter(function (x) { return norm(x.n).indexOf(norm(q)) >= 0; }) : pickerAll;
+  var exactHit = allNames.some(function (n) { return norm(n) === norm(q); });
+  var h = "";
+  if (!pickerList.length) h += '<div class="muted" style="padding:8px 4px">일치하는 종목이 없어요. 아래 버튼으로 새 종목을 추가할 수 있어요.</div>';
+  pickerList.forEach(function (x) {
+    var custom = isCustomName(x.n);
+    if (custom && ui.editCustom === x.n) {
+      h += '<div class="pedit"><input class="inp"' + A({ id: "editname", value: ui.editName, "data-in": "editName", style: "flex:1 1 140px;min-width:0;height:44px;font-size:16px" }) + ">" +
+        btn("이름 저장", "renok", "primary", { v: x.n }) + btn("취소", "rencancel", "quiet") + "</div>";
+      return;
+    }
+    if (custom && ui.delCustom === x.n) {
+      h += '<div class="pedit"><span style="flex:1 1 140px;font-size:14px">‘' + esc(x.n) + "’ 종목을 목록에서 삭제할까요? 지난 기록은 그대로 남아요.</span>" +
+        btn("삭제", "delcustom", "soft", { v: x.n }) + btn("취소", "delcustomcancel", "quiet") + "</div>";
+      return;
+    }
+    var on = d.logs.some(function (lg) { return lg.ex === x.n; });
+    var sub = subOf(x.n);
+    h += '<div class="prow"><div class="sel1"><button type="button" class="pbtn' + (on ? " on" : "") + '"' + A({ "data-act": "pick", "data-v": x.n }) + '><span class="n">' + esc(x.n) + (on ? " ✓" : "") +
+      (sub ? '<span class="s">' + esc(sub) + "</span>" : "") + "</span>" + (x.c > 0 ? '<span class="c">' + x.c + "회</span>" : "") + "</button></div>";
+    if (custom) h += '<button type="button" class="ic"' + A({ "data-act": "editcustom", "data-v": x.n, "aria-label": x.n + " 이름 수정" }) + ">✎</button>" +
+      '<button type="button" class="ic"' + A({ "data-act": "askdelcustom", "data-v": x.n, "aria-label": x.n + " 삭제" }) + ">×</button>";
+    h += "</div>";
+  });
+  return { list: h, newBtn: q && !exactHit ? btn("+ '" + q + "' 새 종목 추가", "picknew", "soft", { big: true }) : "" };
+}
+// 검색 input은 건드리지 않고 목록과 새 종목 버튼만 갱신
+function updatePickerResults() {
+  var parts = pickerParts();
+  var list = document.getElementById("pickList"); if (list) list.innerHTML = parts.list;
+  var nb = document.getElementById("pickNew"); if (nb) nb.innerHTML = parts.newBtn;
+}
 function render() {
   var today = todayStr();
   var d = draft();
@@ -809,7 +851,7 @@ function render() {
     var exactHit = allNames.some(function (n) { return norm(n) === norm(q); });
     var pb = '<div class="pick"><div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:17px;font-weight:700">종목 추가</span>' +
       '<button type="button" data-act="pickerclose" style="min-height:40px;padding:0 8px;border:none;background:transparent;color:var(--text2);font-size:15px;cursor:pointer">닫기</button></div>';
-    pb += '<div style="display:flex;flex-direction:column;gap:4px">';
+    pb += '<div id="pickList" style="display:flex;flex-direction:column;gap:4px">';
     if (!pickerList.length) pb += '<div class="muted" style="padding:8px 4px">일치하는 종목이 없어요. 아래 버튼으로 새 종목을 추가할 수 있어요.</div>';
     pickerList.forEach(function (x) {
       var custom = isCustomName(x.n);
@@ -833,7 +875,7 @@ function render() {
     });
     pb += "</div></div>";
     out += pb;
-    floatHtml = '<div class="floatbar"><div class="in">' + (q && !exactHit ? btn("+ '" + q + "' 새 종목 추가", "picknew", "soft", { big: true }) : "") +
+    floatHtml = '<div class="floatbar"><div class="in"><div id="pickNew">' + (q && !exactHit ? btn("+ '" + q + "' 새 종목 추가", "picknew", "soft", { big: true }) : "") + "</div>" +
       '<input' + A({ id: "q", value: ui.query, placeholder: "종목 검색...", "data-in": "query" }) + "></div></div>";
   }
 
@@ -1161,8 +1203,32 @@ function render() {
     fid = ae.id ? { id: ae.id } : { sel: '[data-in="' + ae.getAttribute("data-in") + '"]' + (ae.getAttribute("data-i") != null ? '[data-i="' + ae.getAttribute("data-i") + '"]' : "") };
     try { ss = ae.selectionStart; se = ae.selectionEnd; } catch (e) {}
   }
-  document.getElementById("app").innerHTML = out;
-  document.getElementById("float").innerHTML = floatHtml;
+  var appEl = document.getElementById("app"), floatEl = document.getElementById("float");
+  var act = document.activeElement;
+  var typing = act && (act.tagName === "TEXTAREA" || (act.tagName === "INPUT" && /^(text|search|url|password|email|tel|)$/.test(act.type || ""))) && !act.readOnly && act.getAttribute("data-in");
+  // 입력 중인 텍스트 칸이 있고 한글 조합 중이면 전체 렌더를 미룸 (조합이 끊기지 않게)
+  if (typing && composing) { renderPending = true; return; }
+  // 종목 검색창: 선택창이 계속 열려 있으면 검색 input 노드는 그대로 두고 새 종목 버튼 영역만 갱신
+  var oldQ = document.getElementById("q");
+  if (oldQ && floatEl.contains(oldQ) && ui.tab === "기록" && ui.picker && floatHtml) {
+    appEl.innerHTML = out;
+    var tmp = document.createElement("div"); tmp.innerHTML = floatHtml;
+    var nn = tmp.querySelector("#pickNew"), on = document.getElementById("pickNew");
+    if (on && nn) on.innerHTML = nn.innerHTML;
+  } else {
+    // 포커스된 텍스트 칸이 #app 안에 있으면, 새 HTML에서도 같은 칸이 그대로 있을 때 노드를 재사용
+    var keep = null, keepSel = null;
+    if (typing && appEl.contains(act)) {
+      keepSel = act.id ? "#" + act.id : '[data-in="' + act.getAttribute("data-in") + '"]' + (act.getAttribute("data-i") != null ? '[data-i="' + act.getAttribute("data-i") + '"]' : "");
+      keep = act;
+    }
+    appEl.innerHTML = out;
+    floatEl.innerHTML = floatHtml;
+    if (keep) {
+      var fresh = null; try { fresh = appEl.querySelector(keepSel); } catch (e) {}
+      if (fresh && fresh.tagName === keep.tagName && !fresh.readOnly) { fresh.replaceWith(keep); if (document.activeElement !== keep) { try { keep.focus({ preventScroll: true }); } catch (e) {} } fid = null; }
+    }
+  }
   document.getElementById("wrap").className = "wrap" + (tab === "기록" && ui.picker ? " picking" : "");
   if (fid) {
     var el = fid.id ? document.getElementById(fid.id) : document.querySelector(fid.sel);
@@ -1321,7 +1387,7 @@ document.addEventListener("input", function (ev) {
   }
   if (f === "bw") { var bv = parseFloat(el.value.replace(",", ".")); if (isFinite(bv) && bv >= 0) ui.bwIn = bv; return; }
   if (f === "memo") { upd(function (x) { x.memo = el.value; return x; }); save(); return; }
-  if (f === "query") { ui.query = el.value; render(); return; }
+  if (f === "query") { ui.query = el.value; updatePickerResults(); return; }
   if (f === "editName") { ui.editName = el.value; return; }
   if (f === "planNew") { ui.planNew = el.value; var b2 = document.querySelector('[data-act="planaddnew"]'); if (b2) b2.disabled = !ui.planNew.trim(); return; }
   if (f === "importText") { ui.importText = el.value; var b3 = document.querySelector('[data-act="import"]'); if (b3) b3.disabled = !ui.importText.trim(); return; }
@@ -1329,6 +1395,19 @@ document.addEventListener("input", function (ev) {
   if (f === "syncToken") { sync.token = el.value; saveSync(); return; }
   if (f === "planT") { var tv = el.value; setPD(function (x) { x.items = x.items.map(function (q, k) { return k === i ? { n: q.n, t: tv } : q; }); return x; }); save(); return; }
 });
+document.addEventListener("compositionstart", function (ev) {
+  var el = ev.target; if (el && el.getAttribute && el.getAttribute("data-in")) composing = true;
+});
+document.addEventListener("compositionend", function (ev) {
+  var el = ev.target; composing = false;
+  var f = el && el.getAttribute && el.getAttribute("data-in");
+  if (f === "query") { ui.query = el.value; updatePickerResults(); }
+  if (renderPending) { renderPending = false; setTimeout(function () { if (!composing) render(); else renderPending = true; }, 0); }
+});
+document.addEventListener("focusout", function (ev) {
+  var el = ev.target;
+  if (composing && el && el.getAttribute && el.getAttribute("data-in")) { composing = false; if (renderPending) { renderPending = false; setTimeout(render, 0); } }
+}, true);
 document.addEventListener("keydown", function (ev) {
   var el = ev.target;
   if (ev.key === "Enter" && el.getAttribute && el.getAttribute("data-in") === "editName" && ui.editCustom) { ev.preventDefault(); renameCustom(ui.editCustom, ui.editName); }

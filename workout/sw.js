@@ -1,5 +1,5 @@
 /* 운동 기록 service worker: index.html은 network-first, 오프라인일 때만 캐시 사용 */
-var CACHE = "workout-shell-v1";
+var CACHE = "workout-shell-v2";
 var SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
 
 self.addEventListener("install", function (e) {
