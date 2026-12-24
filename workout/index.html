@@ -472,6 +472,368 @@ function autoSend(date) {
   sendDate(date, "save").then(function (r) { if (r && r.msg) flash(r.msg); render(); });
 }
 
+
+/* ---------- GitHub 비공개 저장소 동기화 (workout.json) ----------
+   습관(Habits) 동기화와 같은 설정(localStorage "victor-habits-gh-config-v1")의 token·repo·branch만 함께 쓰고,
+   파일 이름은 항상 workout.json 으로 고정한다. 설정 객체의 path(habits.json) 등은 절대 바꾸지 않는다.
+   토큰은 이 브라우저의 localStorage에만 있으며, 코드·HTML에는 어떤 토큰도 들어 있지 않다. */
+var GH_CFG_KEY = "victor-habits-gh-config-v1";
+var WG_META_KEY = "victor-workout-gh-meta-v1";
+var WG_PATH = "workout.json";
+var WG_DEFAULTS = { repo: "victor-bhone/victor-dashboard-data", branch: "main" };
+var WG_DEBOUNCE_MS = 1200;
+var wg = { status: "local", msg: "", sha: null, timer: null, busy: false, again: false, pending: false, synced: "",
+  lastPulledSha: null, lastSync: "" };
+
+function wgReadJSON(k) { try { var r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+function wgWriteJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function wgCfg() {
+  var o = wgReadJSON(GH_CFG_KEY); if (!o || typeof o !== "object") o = {};
+  return { token: typeof o.token === "string" ? o.token.trim() : "",
+    repo: (typeof o.repo === "string" && o.repo.trim()) || WG_DEFAULTS.repo,
+    branch: (typeof o.branch === "string" && o.branch.trim()) || WG_DEFAULTS.branch };
+}
+// 공유 설정 저장: 기존 객체를 그대로 두고 token·repo·branch만 바꾼다 (path 등 다른 필드 보존)
+function wgSaveSharedCfg(patch) {
+  var o = wgReadJSON(GH_CFG_KEY); if (!o || typeof o !== "object" || Array.isArray(o)) o = {};
+  for (var k in patch) o[k] = patch[k];
+  if (typeof o.path !== "string" || !o.path) o.path = "habits.json";
+  if (typeof o.repo !== "string" || !o.repo) o.repo = WG_DEFAULTS.repo;
+  if (typeof o.branch !== "string" || !o.branch) o.branch = WG_DEFAULTS.branch;
+  wgWriteJSON(GH_CFG_KEY, o);
+}
+function wgMeta() {
+  var o = wgReadJSON(WG_META_KEY); if (!o || typeof o !== "object") o = {};
+  var ents = {};
+  if (o.entries && typeof o.entries === "object") for (var k in o.entries) { var e = o.entries[k]; if (e && typeof e.h === "string") ents[k] = { h: e.h, m: num(e.m) }; }
+  return { updatedAt: typeof o.updatedAt === "string" ? o.updatedAt : "", entries: ents,
+    tombstones: o.tombstones && typeof o.tombstones === "object" ? o.tombstones : {},
+dirty: o.dirty === true };
+}
+function wgSetMeta(m) { wgWriteJSON(WG_META_KEY, m); }
+function wgB64Encode(s) {
+  var bytes = new TextEncoder().encode(s), bin = "";
+  for (var i = 0; i < bytes.length; i += 0x2000) bin += String.fromCharCode.apply(null, Array.prototype.slice.call(bytes.subarray(i, i + 0x2000)));
+  return btoa(bin);
+}
+function wgB64Decode(b) {
+  var bin = atob(String(b).replace(/\s+/g, "")), bytes = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder("utf-8").decode(bytes);
+}
+function wgApiBase(c) { var p = c.repo.split("/"); return "https://api.github.com/repos/" + encodeURIComponent(p[0]) + "/" + encodeURIComponent(p[1]); }
+function wgUrl(c, withRef) { return wgApiBase(c) + "/contents/" + WG_PATH + (withRef ? "?ref=" + encodeURIComponent(c.branch) : ""); }
+function wgHeaders(c) { return { Authorization: "Bearer " + c.token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" }; }
+function WgError(status) { this.status = status; }
+function wgErrMsg(e) {
+  var s = e && e.status ? e.status : 0;
+  if (s === 401) return "토큰 오류(401): 토큰이 잘못됐거나 만료됐어요.";
+  if (s === 403) return "권한 부족(403): 토큰에 이 저장소의 Contents 읽기·쓰기 권한이 있는지 확인해 주세요.";
+  if (s === 404) return "저장소 없음(404): 저장소 이름·브랜치나 토큰 권한을 확인해 주세요.";
+  if (s === 409 || s === 422) return "충돌(" + s + "): 다른 기기와 저장이 겹쳤어요. '지금 동기화'를 눌러 주세요.";
+  if (s) return "GitHub 오류(" + s + ")";
+  return "네트워크 오류: 연결을 확인해 주세요. 기록은 이 기기에 저장돼 있어요.";
+}
+function wgGet(c) {
+  return fetch(wgUrl(c, true), { headers: wgHeaders(c), cache: "no-store" }).then(function (res) {
+    if (res.status === 404) return { doc: null, sha: null, missing: true };
+    if (!res.ok) throw new WgError(res.status);
+    return res.json().then(function (j) {
+      j = j || {};
+      var doc = null;
+      try {
+        var txt = j.encoding === "base64" ? wgB64Decode(j.content || "") : String(j.content || "");
+        var o = JSON.parse(txt);
+        if (o && typeof o === "object" && Array.isArray(o.sessions)) doc = o;
+      } catch (e) { doc = null; }
+      return { doc: doc, sha: typeof j.sha === "string" ? j.sha : null, missing: false };
+    });
+  });
+}
+function wgRepoOk(c) {
+  return fetch(wgApiBase(c), { headers: wgHeaders(c), cache: "no-store" }).then(function (res) {
+    if (res.status === 404) return false;
+    if (!res.ok) throw new WgError(res.status);
+    return true;
+  });
+}
+function wgPut(c, doc, sha) {
+  var body = { message: "workout: sync " + doc.updatedAt, content: wgB64Encode(JSON.stringify(doc, null, 2) + "\n"), branch: c.branch };
+  if (sha) body.sha = sha;
+  return fetch(wgUrl(c, false), { method: "PUT", headers: Object.assign({ "Content-Type": "application/json" }, wgHeaders(c)), body: JSON.stringify(body) }).then(function (res) {
+    if (res.ok) return res.json().then(function (j) { return { status: res.status, sha: j && j.content && typeof j.content.sha === "string" ? j.content.sha : null }; });
+    if (res.status === 409 || res.status === 422) return { status: res.status, sha: null };
+    throw new WgError(res.status);
+  });
+}
+
+/* --- 동기화 대상 데이터와 항목별 변경 시각 --- */
+function wgStable(v) {
+  if (Array.isArray(v)) return "[" + v.map(wgStable).join(",") + "]";
+  if (v && typeof v === "object") return "{" + Object.keys(v).sort().filter(function (k) { return v[k] !== undefined; }).map(function (k) { return JSON.stringify(k) + ":" + wgStable(v[k]); }).join(",") + "}";
+  return JSON.stringify(v === undefined ? null : v);
+}
+function wgDataOf(st) {
+  return { sessions: (st.sessions || []).slice(), custom: (st.custom || []).slice(), bw: (st.bw || []).slice(),
+    step: st.step, favs: (st.favs || []).slice(), plan: st.plan || {} };
+}
+function wgLocalData() { return wgDataOf(store); }
+function wgEntries(d) {
+  var o = {};
+  (d.sessions || []).forEach(function (s) { if (s && typeof s.id === "string") o["s:" + s.id] = wgStable(s); });
+  (d.bw || []).forEach(function (b) { if (b && typeof b.date === "string") o["b:" + b.date] = wgStable(b); });
+  o["c:custom"] = wgStable(d.custom || []); o["f:favs"] = wgStable(d.favs || []);
+  o["p:plan"] = wgStable(d.plan || {}); o["t:step"] = wgStable(d.step);
+  return o;
+}
+function wgInitBaseline() {
+  var m = wgMeta();
+  if (m.updatedAt || Object.keys(m.entries).length || Object.keys(m.tombstones).length) return;
+  var cur = wgEntries(wgLocalData());
+  for (var k in cur) m.entries[k] = { h: cur[k], m: 0 };
+  wgSetMeta(m);
+}
+function wgSnap(d) { return wgStable(wgEntries(d)); }
+// 로컬 데이터가 바뀌었으면 바뀐 항목의 변경 시각을 기록하고 삭제된 항목은 삭제 기록(tombstone)으로 남긴다.
+function wgTrackLocal() {
+  var m = wgMeta(), cur = wgEntries(wgLocalData()), now = Date.now(), changed = false;
+  for (var k in cur) {
+    if (!m.entries[k] || m.entries[k].h !== cur[k]) { m.entries[k] = { h: cur[k], m: now }; changed = true; }
+    if (m.tombstones[k]) { delete m.tombstones[k]; changed = true; }
+  }
+  for (var k2 in m.entries) {
+    if (!(k2 in cur)) { if (k2.charAt(0) === "s" || k2.charAt(0) === "b") m.tombstones[k2] = Math.max(now, m.entries[k2].m + 1); delete m.entries[k2]; changed = true; }
+  }
+  if (changed) { m.dirty = true; wgSetMeta(m); }
+  return changed;
+}
+function wgCleanRemote(doc) {
+  var st = normalize(doc) || emptyStore();
+  return wgDataOf(st);
+}
+function wgTombMap(o) { var r = {}; if (o && typeof o === "object") for (var k in o) if (typeof o[k] === "number") r[k] = o[k]; return r; }
+
+/* --- 병합: 항목마다 더 최근에 바뀐 쪽을 따르고, 삭제는 삭제 기록으로 다른 기기에도 반영 --- */
+function wgMerge(local, remoteDoc, remoteTombs, remoteBodyAt) {
+  var m = wgMeta();
+  var L = wgEntries(local), R = wgEntries(remoteDoc);
+  var lt = {}, rt = {};
+  for (var k in m.entries) lt[k] = m.entries[k].m;
+  for (var k2 in remoteBodyAt) rt[k2] = remoteBodyAt[k2];
+  var ltb = m.tombstones, rtb = remoteTombs;
+  var keys = {}; [L, R, ltb, rtb].forEach(function (o) { for (var k in o) keys[k] = 1; });
+  var win = {};
+  Object.keys(keys).forEach(function (k) {
+    var inL = k in L, inR = k in R;
+    var lTime = inL ? (lt[k] || 0) : (k in ltb ? ltb[k] : -1);
+    var rTime = inR ? (rt[k] || 0) : (k in rtb ? rtb[k] : -1);
+    var take;
+    if (inL && inR && L[k] === R[k]) take = "L";
+    else if (!inL && !inR) take = "none";
+    else if (lTime === rTime) take = inL ? "L" : (inR && !(k in ltb) ? "R" : "none");
+    else if (lTime > rTime) take = inL ? "L" : "none";
+    else take = inR ? "R" : "none";
+    win[k] = take;
+  });
+  var out = { sessions: [], bw: [], custom: [], favs: [], plan: {}, step: 2.5 };
+  var tombs = {};
+  var pickList = function (prefix, lArr, rArr, keyOf) {
+    var res = [], seen = {};
+    lArr.forEach(function (x) { var k = prefix + keyOf(x); if (win[k] === "L" && !seen[k]) { res.push(x); seen[k] = 1; } });
+    rArr.forEach(function (x) { var k = prefix + keyOf(x); if (win[k] === "R" && !seen[k]) { res.push(x); seen[k] = 1; } });
+    return res;
+  };
+  out.sessions = pickList("s:", local.sessions, remoteDoc.sessions, function (s) { return s.id; });
+  out.bw = pickList("b:", local.bw, remoteDoc.bw, function (b) { return b.date; });
+  [["c:custom", "custom"], ["f:favs", "favs"], ["p:plan", "plan"], ["t:step", "step"]].forEach(function (p) {
+    var src = win[p[0]] === "R" ? remoteDoc : local;
+    out[p[1]] = src[p[1]];
+  });
+  Object.keys(keys).forEach(function (k) {
+    if (k.charAt(0) !== "s" && k.charAt(0) !== "b") return;
+    if (win[k] === "none" || (!(k in L) && !(k in R))) {
+      var t = Math.max(ltb[k] || 0, rtb[k] || 0);
+      if (t > 0 && win[k] !== "L" && win[k] !== "R") tombs[k] = t;
+    }
+  });
+  var times = {};
+  Object.keys(keys).forEach(function (k) {
+    if (win[k] === "L") times[k] = lt[k] || 0;
+    else if (win[k] === "R") times[k] = rt[k] || 0;
+  });
+  return { data: out, tombstones: tombs, times: times };
+}
+function wgApply(data, times, tombs) {
+  var before = wgSnap(wgLocalData());
+  store.sessions = data.sessions; store.custom = data.custom; store.bw = data.bw;
+  store.favs = data.favs; store.plan = data.plan; store.step = data.step === 1 || data.step === 5 ? data.step : 2.5;
+  var m = wgMeta(), cur = wgEntries(wgLocalData()), ents = {};
+  for (var k in cur) ents[k] = { h: cur[k], m: times && k in times ? times[k] : (m.entries[k] ? m.entries[k].m : 0) };
+  m.entries = ents; m.tombstones = tombs || {};
+  wgSetMeta(m);
+  save();
+  if (before !== wgSnap(wgLocalData())) render();
+}
+function wgRemoteTimes(doc) {
+  var r = {};
+  var e = doc && doc.entries && typeof doc.entries === "object" ? doc.entries : {};
+  for (var k in e) if (typeof e[k] === "number") r[k] = e[k];
+  // entries가 없는 옛 형식: 문서 updatedAt을 모든 항목의 시각으로 본다
+  if (!Object.keys(r).length) { var t = Date.parse(doc && doc.updatedAt) || 0; var en = wgEntries(wgCleanRemote(doc)); for (var k2 in en) r[k2] = t; }
+  return r;
+}
+function wgBuildDoc(data, m) {
+  var cur = wgEntries(data), entries = {};
+  for (var k in cur) entries[k] = m.entries[k] ? m.entries[k].m : 0;
+  var tombs = {}, limit = Date.now() - 90 * 86400000;
+  for (var t in m.tombstones) if (m.tombstones[t] > limit) tombs[t] = m.tombstones[t];
+  return { schemaVersion: 1, updatedAt: new Date().toISOString(), sessions: data.sessions, custom: data.custom, bw: data.bw,
+    step: data.step, favs: data.favs, plan: data.plan, entries: entries, tombstones: tombs };
+}
+
+function wgStatus(state, msg) { wg.status = state; wg.msg = msg || ""; wgUpdateDom(); }
+function wgOk(msg) { var t = new Date().toISOString(); wg.lastSync = t; wgStatus("connected", msg + " · 마지막 동기화 " + syncTime(Date.now())); }
+function wgFail(e) { wgStatus("error", wgErrMsg(e)); }
+
+// 현재 로컬 데이터를 원격에 저장. 충돌(409/422)이면 최신본을 다시 받아 합친 뒤 다시 저장한다 (최대 3회).
+function wgPush(c, attempt) {
+  attempt = attempt || 0;
+  wgTrackLocal();
+  var m = wgMeta();
+  var doc = wgBuildDoc(wgLocalData(), m);
+  return wgPut(c, doc, wg.sha).then(function (r) {
+    if (r.status === 409 || r.status === 422) {
+      if (attempt >= 3) throw new WgError(r.status);
+      return wgGet(c).then(function (g) {
+        if (g.missing) return wgRepoOk(c).then(function (ok) { if (!ok) throw new WgError(404); return g; });
+        return g;
+      }).then(function (g) {
+        wg.sha = g.sha;
+        if (g.doc) {
+          var mg = wgMerge(wgLocalData(), wgCleanRemote(g.doc), wgTombMap(g.doc.tombstones), wgRemoteTimes(g.doc));
+          wgApply(mg.data, mg.times, mg.tombstones);
+        }
+        return wgPush(c, attempt + 1);
+      });
+    }
+    wg.sha = r.sha;
+    var m2 = wgMeta(); m2.updatedAt = doc.updatedAt; m2.dirty = false; wgSetMeta(m2);
+    wg.synced = wgSnap(wgLocalData());
+    wg.lastPulledSha = r.sha;
+  });
+}
+function wgRunExclusive(fn) {
+  if (wg.busy) { wg.again = true; return Promise.resolve(); }
+  wg.busy = true;
+  return Promise.resolve().then(fn).catch(function (e) { wgFail(e); }).then(function () {
+    wg.busy = false;
+    if (wg.again) { wg.again = false; wgSchedule(); }
+  });
+}
+function wgAutoSave() {
+  return wgRunExclusive(function () {
+    var c = wgCfg(); if (!c.token) return;
+    wg.pending = false;
+    wgTrackLocal();
+    var m = wgMeta();
+    if (wgSnap(wgLocalData()) === wg.synced && !m.dirty) return;
+    wgStatus("saving", "저장 중...");
+    // 저장 전에 원격을 한 번 확인해 다른 기기의 변경을 먼저 합친다
+    return wgGet(c).then(function (g) {
+      if (g.missing) return wgRepoOk(c).then(function (ok) { if (!ok) throw new WgError(404); wg.sha = null; });
+      wg.sha = g.sha;
+      if (g.doc && g.sha !== wg.lastPulledSha) {
+        var mg = wgMerge(wgLocalData(), wgCleanRemote(g.doc), wgTombMap(g.doc.tombstones), wgRemoteTimes(g.doc));
+        wgApply(mg.data, mg.times, mg.tombstones);
+      }
+    }).then(function () { return wgPush(c); }).then(function () { wgOk("저장됨"); });
+  });
+}
+function wgSchedule() {
+  wgTrackLocal();
+  if (!wgCfg().token) return;
+  wg.pending = true;
+  if (wg.timer) clearTimeout(wg.timer);
+  wg.timer = setTimeout(function () { wg.timer = null; wgAutoSave(); }, WG_DEBOUNCE_MS);
+}
+function wgPullOnLoad() {
+  var c = wgCfg();
+  wgTrackLocal();
+  if (!c.token) { wgStatus("local", "토큰이 없어요. 이 기기에만 저장돼요. (홈 화면 습관 동기화에서 토큰을 저장하면 함께 연결돼요)"); return Promise.resolve(); }
+  wgStatus("saving", "불러오는 중...");
+  return wgRunExclusive(function () {
+    return wgGet(c).then(function (g) {
+      if (g.missing) {
+        return wgRepoOk(c).then(function (ok) {
+          if (!ok) throw new WgError(404);
+          wg.sha = null; wg.synced = "";
+          var local = wgLocalData();
+          if (local.sessions.length || local.bw.length) return wgPush(c).then(function () { wgOk("workout.json을 새로 만들었어요"); });
+          wgStatus("connected", "연결됨 · workout.json이 아직 없어요. 다음 저장 때 새로 만들어요.");
+        });
+      }
+      wg.sha = g.sha; wg.lastPulledSha = g.sha;
+      if (!g.doc) { wgStatus("connected", "연결됨 · workout.json 형식을 읽을 수 없어요. 다음 저장 때 덮어써요."); return; }
+      var remote = wgCleanRemote(g.doc);
+      var mg = wgMerge(wgLocalData(), remote, wgTombMap(g.doc.tombstones), wgRemoteTimes(g.doc));
+      wg.synced = wgSnap(remote);
+      wgApply(mg.data, mg.times, mg.tombstones);
+      if (wgSnap(mg.data) !== wgSnap(remote) || wgStable(wgTombMap(g.doc.tombstones)) !== wgStable(mg.tombstones)) {
+        return wgPush(c).then(function () { wgOk("동기화됨"); });
+      }
+      var m = wgMeta(); m.updatedAt = typeof g.doc.updatedAt === "string" ? g.doc.updatedAt : m.updatedAt; m.dirty = false; wgSetMeta(m);
+      wgOk("동기화됨");
+    });
+  });
+}
+function wgSyncNow() {
+  var c = wgCfg();
+  if (!c.token) { wgStatus("local", "토큰을 입력해 주세요."); return Promise.resolve(); }
+  if (wg.timer) { clearTimeout(wg.timer); wg.timer = null; }
+  wg.pending = false;
+  wgStatus("saving", "동기화 중...");
+  return wgRunExclusive(function () {
+    return wgGet(c).then(function (g) {
+      if (g.missing) return wgRepoOk(c).then(function (ok) { if (!ok) throw new WgError(404); wg.sha = null; return wgPush(c).then(function () { wgOk("workout.json을 새로 만들었어요"); }); });
+      wg.sha = g.sha;
+      if (!g.doc) return wgPush(c).then(function () { wgOk("동기화됨"); });
+      var remote = wgCleanRemote(g.doc);
+      var mg = wgMerge(wgLocalData(), remote, wgTombMap(g.doc.tombstones), wgRemoteTimes(g.doc));
+      wgApply(mg.data, mg.times, mg.tombstones);
+      if (wgSnap(mg.data) !== wgSnap(remote) || wg.synced !== wgSnap(remote) || wgMeta().dirty) return wgPush(c).then(function () { wgOk("동기화됨"); });
+      wgOk("동기화됨");
+    });
+  });
+}
+var WG_LABEL = { local: "로컬", connected: "연결됨", saving: "저장 중...", error: "오류" };
+function wgStatusHtml() {
+  return '<div class="syncstatus ' + (wg.status === "error" ? "err" : wg.status === "connected" ? "ok" : wg.status === "saving" ? "wait" : "") + '" id="ghSyncStatus" data-status="' + wg.status + '" aria-live="polite"><b>GitHub 동기화 · ' + WG_LABEL[wg.status] + "</b>" + (wg.msg ? "<br>" + esc(wg.msg) : "") + "</div>";
+}
+function wgUpdateDom() { var el = document.getElementById("ghSyncStatus"); if (el) { var t = document.createElement("div"); t.innerHTML = wgStatusHtml(); el.replaceWith(t.firstChild); } }
+function wgPanelHtml() {
+  var c = wgCfg();
+  return '<div class="stack">' +
+    '<p class="muted" style="margin:0">운동·체중 기록을 GitHub 비공개 저장소의 <b>workout.json</b>에 자동 저장하고, 페이지를 열 때 최신 기록을 불러와요. 홈 화면 습관 동기화에 저장한 토큰·저장소·브랜치를 그대로 함께 써요.</p>' +
+    wgStatusHtml() +
+    '<label class="muted" for="ghToken">GitHub Fine-grained PAT</label>' +
+    '<input class="inp" id="ghToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' + (c.token ? "저장됨 · 바꾸려면 새 토큰 입력" : "github_pat_...") + '" data-in="ghToken">' +
+    '<div class="small muted">저장소: ' + esc(c.repo) + " · 브랜치: " + esc(c.branch) + " · 파일: workout.json · 토큰은 이 기기 브라우저에만 저장돼요.</div>" +
+    '<div class="row">' + btn("설정 저장 후 동기화", "ghsave", "primary", { style: "flex:1 1 140px" }) + btn("지금 동기화", "ghnow", "soft", { disabled: !c.token, style: "flex:1 1 120px" }) + "</div>" +
+    "</div>";
+}
+function wgHandleAct(act) {
+  if (act === "ghsave") {
+    var el = document.getElementById("ghToken"); var v = el ? el.value.trim() : "";
+    if (v) wgSaveSharedCfg({ token: v });
+    if (el) el.value = "";
+    if (!wgCfg().token) { wgStatus("local", "토큰을 입력해 주세요."); render(); return true; }
+    flash("동기화 설정을 저장했어요."); render(); wgSyncNow(); return true;
+  }
+  if (act === "ghnow") { wgSyncNow(); return true; }
+  return false;
+}
+
+var wgReady = false;
 /* ---------- 상태 ---------- */
 var store = emptyStore();
 var ui = { tab: "기록", tPeriod: "주간", tMetric: "최대중량", tBarSel: -1, tOpen: "", moreTab: "몸무게", hTab: "날짜별", newBw: false, selEx: "",
@@ -503,6 +865,7 @@ function save() {
   var raw = JSON.stringify(store);
   memCopy = raw;
   try { localStorage.setItem(KEY, raw); } catch (e) { persist = false; }
+  if (wgReady) wgSchedule();
 }
 function flash(m) {
   var el = document.getElementById("toast");
@@ -1177,6 +1540,7 @@ function render() {
 
   /* ---- 연동 ---- */
   if (tab === "연동") {
+    out += sec("GitHub 비공개 저장소 동기화 (workout.json)", wgPanelHtml());
     var dates = [];
     store.sessions.forEach(function (s) { if (dates.indexOf(s.date) < 0) dates.push(s.date); });
     dates.sort().reverse();
@@ -1247,6 +1611,7 @@ document.addEventListener("click", function (ev) {
   var act = t.getAttribute("data-act"), v = t.getAttribute("data-v");
   var i = Number(t.getAttribute("data-i")), j = Number(t.getAttribute("data-j"));
   var d = draft();
+  if (act === "ghsave" || act === "ghnow") { wgHandleAct(act); return; }
   switch (act) {
     case "syncsend": sendDate(v, "manual").then(function (r) { if (r && r.msg) flash(r.msg); render(); }); return;
     case "synctest": {
@@ -1437,14 +1802,19 @@ document.addEventListener("toggle", function (ev) {
 
 load();
 loadSync();
+wgInitBaseline();
 save();
+wgReady = true;
+wgPullOnLoad();
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden" && wg.pending && wg.timer) { clearTimeout(wg.timer); wg.timer = null; wgAutoSave(); } });
+window.addEventListener("pagehide", function () { if (wg.pending && wg.timer) { clearTimeout(wg.timer); wg.timer = null; wgAutoSave(); } });
 render();
 window.addEventListener("online", function () { flushPending(false); });
 setTimeout(function () { flushPending(true); }, 1500);
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
 }
-window.__workoutLog = { getStore: function () { return store; }, key: KEY, syncKey: SYNC_KEY };
+window.__workoutLog = { getStore: function () { return store; }, key: KEY, syncKey: SYNC_KEY, gh: { cfgKey: GH_CFG_KEY, metaKey: WG_META_KEY, path: WG_PATH, status: function () { return { status: wg.status, msg: wg.msg }; } } };
 })();
 </script>
 </body>
