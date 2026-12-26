@@ -197,7 +197,7 @@ html,body{margin:0;background:#fff}
     var on=isFav(id);
     var it=document.getElementById('v-'+id);
     if(!it)return;
-    it.setAttribute('data-fav',on?'1':'0');
+    it.setAttribute('data-is-fav',on?'1':'0');
     var star=it.querySelector('.ys-fav');
     if(star){
       star.classList.toggle('on',on);
@@ -432,14 +432,14 @@ html,body{margin:0;background:#fff}
   });
 
   list.addEventListener('click',function(ev){
-    var fav=ev.target.closest('[data-fav]');
+    var fav=ev.target.closest('button[data-fav]');
     if(fav){
       ev.preventDefault();
       ev.stopPropagation();
       toggleFav(fav.getAttribute('data-fav'));
       return;
     }
-    var del=ev.target.closest('[data-del]');
+    var del=ev.target.closest('button[data-del]');
     if(del){
       ev.preventDefault();
       ev.stopPropagation();
