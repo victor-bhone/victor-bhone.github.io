@@ -1,0 +1,11 @@
+{
+  "name": "YouTube Study · 유튜브 스터디",
+  "short_name": "YT Study",
+  "description": "오프라인에서도 읽을 수 있는 유튜브 스터디 요약 노트",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#111111",
+  "lang": "ko"
+}
