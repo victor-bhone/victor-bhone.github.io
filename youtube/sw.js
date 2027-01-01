@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ys-offline-20270101-v6';
+const CACHE_NAME = 'ys-offline-20270102-v1';
 const ASSETS = [
   './',
   './index.html',
